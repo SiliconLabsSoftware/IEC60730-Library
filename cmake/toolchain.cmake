@@ -14,7 +14,7 @@ endif()
 # Discover tools using SLT when available
 #
 execute_process(
-  COMMAND slt where gcc-arm-none-eabi/12.2.rel1
+  COMMAND slt where gcc-arm-none-eabi/14.2.rel1
   OUTPUT_VARIABLE ARM_GCC_SLT_PATH
   OUTPUT_STRIP_TRAILING_WHITESPACE
   ERROR_QUIET

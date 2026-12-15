@@ -27,8 +27,7 @@ extern "C" {
 #include "sl_iec60730_config.h"
 #include "sl_iec60730_toolchain.h"
 #include "em_device.h"
-#include "em_core.h"
-#include "em_gpcrc.h"
+#include "sl_iec60730_platform.h"
 #include SL_IEC60730_BOARD_HEADER
 
 /* Runtime library version (API). SDK Extension package version is separate (iec60730.slce). */
@@ -689,7 +688,7 @@ typedef struct {
 
 /// This structure is used as configuration for CRC Buffer calculation.
 /// It used when using function #sl_iec60730_update_crc_with_data_buffer
-/// @note Struct #sl_iec60730_crc_init_typedef defined in header file "em_gpcrc.h"
+/// @note Struct #sl_iec60730_crc_init_typedef defined in header file "sl_iec60730_platform.h"
 typedef struct {
 #if (SL_IEC60730_CRC_USE_SW_ENABLE == 0)
   sl_iec60730_imc_params_t hal;       ///< struct #sl_iec60730_imc_params_t that contain GPCRC Register
@@ -720,7 +719,10 @@ typedef struct {
 #define SL_IEC60730_DEFAULT_GPRC
 #else
 #ifndef SL_IEC60730_DEFAULT_GPRC
-#if (_SILICON_LABS_32B_SERIES == 2)
+#if (_SILICON_LABS_32B_SERIES >= 3)
+/// This macro is the default of GPCRC Register.
+#define SL_IEC60730_DEFAULT_GPRC GPCRC0
+#elif (_SILICON_LABS_32B_SERIES == 2)
 #if ((defined SL_IEC60730_NON_SECURE_ENABLE) || (!defined(SL_TRUSTZONE_SECURE)))
 /// This macro is the default of GPCRC Register.
 #define SL_IEC60730_DEFAULT_GPRC GPCRC_NS
@@ -728,10 +730,10 @@ typedef struct {
 /// This macro is the default of GPCRC Register.
 #define SL_IEC60730_DEFAULT_GPRC GPCRC
 #endif
-#else // (_SILICON_LABS_32B_SERIES == 2)
+#else // Series 1
 /// This macro is the default of GPCRC Register.
 #define SL_IEC60730_DEFAULT_GPRC GPCRC
-#endif // (_SILICON_LABS_32B_SERIES == 2)
+#endif // series
 #endif // !SL_IEC60730_DEFAULT_GPRC
 #endif // DOXYGEN
 
@@ -906,7 +908,7 @@ void sl_iec60730_vmc_init(const sl_iec60730_vmc_test_multiple_regions_t *test_co
 
 /** @} (end addtogroup IEC60730_VARIABLE_MEMORY_TEST) */
 
-#if (_SILICON_LABS_32B_SERIES == 2)
+#if (_SILICON_LABS_32B_SERIES >= 2)
 // Write to backup ram module
 // buram_inst: Pointer to BURAM instance
 // idx: BURAM Reg index

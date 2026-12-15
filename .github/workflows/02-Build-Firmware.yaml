@@ -26,6 +26,7 @@ jobs:
       matrix:
         board:
           - brd4121a
+          - brd4407a
     steps:
       - name: Checkout code
         uses: actions/checkout@v6

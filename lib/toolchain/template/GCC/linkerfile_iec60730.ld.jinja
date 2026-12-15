@@ -43,6 +43,43 @@
 {%- set flash_addr = device_flash_addr | first | default(0, true) %}
 {%- set flash_size = device_flash_size | first %}
 {%- set flash_page_size = device_flash_page_size | first %}
+
+{#-
+  Series 3 SLC publishes Secure/NS addresses (device_flash_addr_s/ns,
+  device_ram_addr_s/ns) instead of a single device_flash_addr / device_ram_addr.
+  Same start-address pattern as the Simplicity SDK Series 3 linker.
+#}
+{%- if series == 3 %}
+{%-   if trustzone_secure is defined %}
+{%-     if device_flash_addr_s is defined %}
+{%-       set flash_addr = device_flash_addr_s | first %}
+{%-     elif flash_startaddr_s is defined %}
+{%-       set flash_addr = flash_startaddr_s | first %}
+{%-     endif %}
+{%-     if device_ram_addr_s is defined %}
+{%-       set sram_addr = device_ram_addr_s | first %}
+{%-     elif ram_startaddr_s is defined %}
+{%-       set sram_addr = ram_startaddr_s | first %}
+{%-     endif %}
+{%-     if device_ram_alias_addr_s is defined %}
+{%-       set sram_alias_addr = device_ram_alias_addr_s | first %}
+{%-     endif %}
+{%-   else %}
+{%-     if device_flash_addr_ns is defined %}
+{%-       set flash_addr = device_flash_addr_ns | first %}
+{%-     elif flash_startaddr_ns is defined %}
+{%-       set flash_addr = flash_startaddr_ns | first %}
+{%-     endif %}
+{%-     if device_ram_addr_ns is defined %}
+{%-       set sram_addr = device_ram_addr_ns | first %}
+{%-     elif ram_startaddr_ns is defined %}
+{%-       set sram_addr = ram_startaddr_ns | first %}
+{%-     endif %}
+{%-     if device_ram_alias_addr_ns is defined %}
+{%-       set sram_alias_addr = device_ram_alias_addr_ns | first %}
+{%-     endif %}
+{%-   endif %}
+{%- endif %}
 {%- set bootloader_reset_cause_size = 4 %}
 
 {%- if bootloader_enable %}
@@ -115,10 +152,23 @@
 {%-   endif %}
 
 {#-
-  On series-2 devices we reserve the last flash page for tokens and key storage
+  On series-2 devices we reserve the last flash page for tokens and key storage.
+  Series 3 reserves static secure tokens at the end via linker symbols instead.
 #}
 {%-   if (device_series | first) == 2 %}
 {%-     set app_flash_size = app_flash_size - flash_page_size %}
+{%-   endif %}
+{%- endif %}
+
+{#-
+  Series 3: static secure tokens storage at end of flash (token_manager).
+  Default 8 KiB matches Simplicity SDK s30 linkerfile.ld.jinja.
+#}
+{%- if series >= 3 %}
+{%-   if static_secure_tokens_storage_size is defined %}
+{%-     set flash_static_secure_tokens_storage_size = static_secure_tokens_storage_size | first %}
+{%-   else %}
+{%-     set flash_static_secure_tokens_storage_size = 8192 %}
 {%-   endif %}
 {%- endif %}
 
@@ -140,17 +190,35 @@
 {%- else %}
  MEMORY
  {
+{%-   if iec60730_custom_linker_enable and (((device_series | first) >= 2) or (app_flash_size > (160 * 1024))) %}
+   FLASH      (rx)  : ORIGIN = 0x{{ '%0x' % app_flash_start }}, LENGTH = 0x{{ '%0x' % app_flash_size }}
+   RAM        (rwx) : ORIGIN = 0x{{ '%0x' % (app_ram_start + 0x80) }}, LENGTH = 0x{{ '%0x' % (app_ram_size - 0x80) }}
+   CLASSBRAM  (rw)  : ORIGIN = 0x{{ '%0x' % app_ram_start }}, LENGTH = 0x80
+{%-     if app_ram_alias_start is defined %}
+   /* Alias must track CLASSBRAM skip so ramfuncs VMA maps 1:1 with RAM. */
+   RAM_ALIAS  (x)   : ORIGIN = 0x{{ '%0x' % (app_ram_alias_start + 0x80) }}, LENGTH = 0x{{ '%0x' % (app_ram_size - 0x80) }}
+{%-     endif %}
+{%-   elif iec60730_custom_linker_enable %}
    FLASH      (rx)  : ORIGIN = 0x{{ '%0x' % app_flash_start }}, LENGTH = 160K
-   {%- if iec60730_custom_linker_enable %}
    RAM        (rwx) : ORIGIN = 0x{{ '%0x' % (app_ram_start + 0x80) }}, LENGTH = 16K - 0x80
-   CLASSBRAM (rw) : ORIGIN = 0x{{ '%0x' % app_ram_start }}, LENGTH = 0x80
-   {%-   else %}
+   CLASSBRAM  (rw)  : ORIGIN = 0x{{ '%0x' % app_ram_start }}, LENGTH = 0x80
+{%-     if app_ram_alias_start is defined %}
+   RAM_ALIAS  (x)   : ORIGIN = 0x{{ '%0x' % (app_ram_alias_start + 0x80) }}, LENGTH = 16K - 0x80
+{%-     endif %}
+{%-   else %}
+   FLASH      (rx)  : ORIGIN = 0x{{ '%0x' % app_flash_start }}, LENGTH = 160K
    RAM        (rwx) : ORIGIN = 0x{{ '%0x' % app_ram_start }}, LENGTH = 0x{{ '%0x' % app_ram_size }}
-   {%- endif %}
-{%-   if app_ram_alias_start is defined %}
+{%-     if app_ram_alias_start is defined %}
    RAM_ALIAS  (x)   : ORIGIN = 0x{{ '%0x' % app_ram_alias_start }}, LENGTH = 0x{{ '%0x' % app_ram_size }}
+{%-     endif %}
 {%-   endif %}
  }
+{%- endif %}
+
+{%- if series >= 3 %}
+/* Series 3: symbols required by sl_hal_system and token_manager */
+__flash_size__ = 0x{{ '%0x' % flash_size }};
+__flash_page_size__ = 0x{{ '%0x' % flash_page_size }};
 {%- endif %}
 
 /* Linker script to place sections and symbol values. Should be used together
@@ -342,6 +410,16 @@ SECTIONS
     *(.noinit*);
   } > RAM
 
+{%- if series >= 3 %}
+  /* Series 3 interrupt_manager relocates VTOR here (must be NOLOAD). */
+  vector_table_ram (NOLOAD):
+  {
+    linker_vectors_ram_begin = .;
+    KEEP(*(.vector_table_ram))
+    linker_vectors_ram_end = .;
+  } > RAM
+{%- endif %}
+
   .data . : AT (__etext)
   {
     . = ALIGN(4);
@@ -458,6 +536,10 @@ SECTIONS
   } > RAM
 
   __heap_size = __HeapLimit - __HeapBase;
+{%- if series >= 3 %}
+  /* Physical RAM address after heap; Series 3 ramfuncs start here (via alias). */
+  __ram_after_heap__ = .;
+{%- endif %}
 
 /* User class B RAM region */
   .user_classb (NOLOAD) :
@@ -500,40 +582,73 @@ SECTIONS
   __SL_IEC60730_ROM_END__ = __etext + SIZEOF(.data);
 {%- endif %}
 
-  __ramfuncs_start__ = .;
-
-{%- if (series >= 3) and (app_ram_alias_start is defined) %}
-  __ramfuncs_ram_offset__ = . - ORIGIN(RAM);
-  . = ORIGIN(RAM_ALIAS) + __ramfuncs_ram_offset__;
-{%- endif %}
-
-  __vma_ramfuncs_start__ = .;
-  __lma_ramfuncs_start__ = __etext + SIZEOF(.data);
-
 {%- if series >= 3 %}
-{%- for component in code_classification_components %}
-  __text_{{component}}_ram_offset__ = . - __vma_ramfuncs_start__;
-  text_{{component}}_ram . : AT(__lma_ramfuncs_start__ + __text_{{component}}_ram_offset__)
-  {
-    __text_{{component}}_ram_start__ = .;
-{%-   for selection in code_classification_selections %}
-{%-     if selection['component'] == component  %}
-    *(text_{{selection['component']}}_*{{selection['class']}}*)
-{%-     endif %}
-{%-   endfor %}
-    . = ALIGN(4);
-{%-   if "timecritical" in code_classification_standard_selections %}
-    *(text_{{component}}_*timecritical*)
+  /*
+   * Series 3: one contiguous text_ram (SDK s30 style) with AT > FLASH.
+   * Per-component AT(VMA-offset) LMAs overlap when empty ALIGN sections
+   * or orphan .vector_table_ram share the load region after .data.
+   */
+{%-   if iec60730_custom_linker_enable and (app_ram_alias_start is defined) %}
+  . = ORIGIN(RAM_ALIAS) + (__ram_after_heap__ - ORIGIN(RAM));
+{%-   elif app_ram_alias_start is defined %}
+  . = ORIGIN(RAM_ALIAS);
+{%-   else %}
+  . = .;
 {%-   endif %}
+
+  /*
+   * LMA must follow .data explicitly. `AT > FLASH` restarts at __etext and
+   * overlaps .data's AT(__etext) load image on GNU ld.
+   * Use `section . : AT(lma)` (same form as Series 1/2 text_application_ram).
+   */
+  text_ram . : AT (__etext + SIZEOF(.data))
+  {
+    . = ALIGN(4);
+    __vma_ramfuncs_start__ = .;
+
+    *(text_application_ram)
+    . = ALIGN(4);
+
+{%-   for component in code_classification_components %}
+    __text_{{component}}_ram_start__ = .;
+{%-     for selection in code_classification_selections %}
+{%-       if selection['component'] == component  %}
+    *(text_{{selection['component']}}_*{{selection['class']}}*)
+{%-       endif %}
+{%-     endfor %}
+{%-     if "timecritical" in code_classification_standard_selections %}
+    *(text_{{component}}_*timecritical*)
+{%-     endif %}
     . = ALIGN(4);
     __text_{{component}}_ram_end__ = .;
+{%-   endfor %}
+
+    . = ALIGN(4);
+    __vma_ramfuncs_end__ = .;
 {%-   if app_ram_alias_start is defined %}
   } > RAM_ALIAS
 {%-   else %}
   } > RAM
 {%-   endif %}
-{%- endfor %}
-{%- endif %}
+
+  __lma_ramfuncs_start__ = LOADADDR(text_ram);
+  __lma_ramfuncs_end__ = LOADADDR(text_ram) + SIZEOF(text_ram);
+{%-   if app_ram_alias_start is defined %}
+  __ramfuncs_start__ = ORIGIN(RAM) + (__vma_ramfuncs_start__ - ORIGIN(RAM_ALIAS));
+  __ramfuncs_end__ = ORIGIN(RAM) + (__vma_ramfuncs_end__ - ORIGIN(RAM_ALIAS));
+{%-   else %}
+  __ramfuncs_start__ = __vma_ramfuncs_start__;
+  __ramfuncs_end__ = __vma_ramfuncs_end__;
+{%-   endif %}
+
+{%-   if iec60730_custom_linker_enable %}
+  ASSERT(__StackLimit >= __ramfuncs_end__, "region RAM overflowed with ramfuncs + stack")
+{%-   endif %}
+{%- else %}
+  __ramfuncs_start__ = .;
+
+  __vma_ramfuncs_start__ = .;
+  __lma_ramfuncs_start__ = __etext + SIZEOF(.data);
 
   __text_application_ram_offset__ = . - __vma_ramfuncs_start__;
   text_application_ram . : AT(__lma_ramfuncs_start__ + __text_application_ram_offset__)
@@ -543,22 +658,14 @@ SECTIONS
     *(text_application_ram)
     . = ALIGN(4);
     __text_application_ram_end__ = .;
-{%- if app_ram_alias_start is defined %}
-  } > RAM_ALIAS
-{%- else %}
   } > RAM
-{%- endif %}
 
   . = ALIGN(4);
   __vma_ramfuncs_end__ = .;
   __lma_ramfuncs_end__ = __lma_ramfuncs_start__ + __text_application_ram_offset__ + SIZEOF(text_application_ram);
 
-{%- if (series >= 3) and (app_ram_alias_start is defined) %}
-  __heap_ram_offset__ = . - ORIGIN(RAM_ALIAS);
-  . = ORIGIN(RAM) + __heap_ram_offset__;
-{%- endif %}
-
   __ramfuncs_end__ = .;
+{%- endif %}
 
 {%- if iec60730_custom_linker_enable == 0 %}
    .heap (COPY):
@@ -596,7 +703,14 @@ SECTIONS
     KEEP(*(.simee*))
   } > FLASH
 
+{%- if series >= 3 %}
+  /* Static secure tokens reserve flash at the end (Series 3 token_manager). */
+  linker_static_secure_tokens_end = __main_flash_end__;
+  linker_static_secure_tokens_begin = linker_static_secure_tokens_end - 0x{{ '%0x' % flash_static_secure_tokens_storage_size }};
+  linker_nvm_end = linker_static_secure_tokens_begin;
+{%- else %}
   linker_nvm_end = __main_flash_end__;
+{%- endif %}
   linker_nvm_begin = linker_nvm_end - SIZEOF(.nvm);
   linker_nvm_size = SIZEOF(.nvm);
   {%- if linker_zwave_nvm is defined %}
@@ -609,6 +723,11 @@ SECTIONS
   {%- endif %}
   __nvm3Base = linker_nvm_begin;
   {%- else %} {#- trustzone_secure #}
+{%- if series >= 3 %}
+  /* TZ secure still needs static-token symbols for token_manager. */
+  linker_static_secure_tokens_end = __main_flash_end__;
+  linker_static_secure_tokens_begin = linker_static_secure_tokens_end - 0x{{ '%0x' % flash_static_secure_tokens_storage_size }};
+{%- endif %}
   linker_storage_end = __main_flash_end__;
   {%- endif %} {#- trustzone_secure #}
 
@@ -617,7 +736,7 @@ SECTIONS
 
 {%- if bootloader_enable %}
   _app_rollback_protection_size = 0x{{ '%0x' % (app_rollback_protection_size | sum) }};
-  {%- if (device_series | first) == 2 %}
+  {%- if (device_series | first) >= 2 %}
     ASSERT( ((ORIGIN(FLASH) + LENGTH(FLASH)) - 0x40 - _app_rollback_protection_size) >= (__etext + SIZEOF(.data)), "FLASH memory overflowed !")
   {%- else %}
     ASSERT( ((ORIGIN(FLASH) + LENGTH(FLASH)) - 0x4 - _app_rollback_protection_size) >= (__etext + SIZEOF(.data)), "FLASH memory overflowed !")
@@ -629,7 +748,12 @@ SECTIONS
 {% if trustzone_secure is not defined %}
 {%- if app_flash_start and app_flash_size %}
   app_flash_end = 0x{{ '%0x' % (app_flash_start) }} + 0x{{ '%0x' % (app_flash_size) }};
+{%- if series >= 3 %}
+  ASSERT( (linker_nvm_begin + SIZEOF(.nvm)) <= linker_static_secure_tokens_begin, "NVM3 is excessing the flash size !")
+  ASSERT( (linker_static_secure_tokens_begin + 0x{{ '%0x' % flash_static_secure_tokens_storage_size }}) <= app_flash_end, "Static secure storage is exceeding the flash size !")
+{%- else %}
   ASSERT( (linker_nvm_begin + SIZEOF(.nvm)) <= app_flash_end, "NVM3 is excessing the flash size !")
+{%- endif %}
 {%- endif %}
 {%- endif %} {#- trustzone_secure #}
 

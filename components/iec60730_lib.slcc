@@ -33,9 +33,15 @@ requires:
   - name: iec60730_vmc_march
   - name: iec60730_custom_linker
   - name: emlib_wdog
+    unless: [device_series_3]
   - name: emlib_gpcrc
+    unless: [device_series_3]
   - name: emlib_timer
+    unless: [device_series_3]
   - name: emlib_letimer
+    unless: [device_series_3]
+  - name: sl_core
+    condition: [device_series_3]
 config_file:
   - path: ./lib/config/sl_iec60730_config.h
 include:
@@ -49,6 +55,7 @@ include:
       - path: sl_iec60730_invariable_memory.h
       - path: sl_iec60730_irq.h
       - path: sl_iec60730_library_documentation.h
+      - path: sl_iec60730_platform.h
       - path: sl_iec60730_program_counter.h
       - path: sl_iec60730_system_clock.h
       - path: sl_iec60730_variable_memory.h

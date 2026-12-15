@@ -13,7 +13,7 @@ description: >
 author: Silicon Laboratories, Inc.
 
 sdk_extension:
-  - {id: iec60730, version: 2.3.0}
+  - {id: iec60730, version: 2.4.0}
 
 sdk:
   id: gecko_sdk
@@ -121,6 +121,7 @@ configuration:
 define:
   - name: HAL_CONFIG_HEADER
     value: "\"oem_hal_config_board.h\""
+  - name: SL_TRUSTZONE_SECURE
 
 include:
   - path: ./
