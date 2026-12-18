@@ -52,9 +52,11 @@ export PATH=/path/to/slc_cli:$PATH
 | Device | Flash start |
 | --- | --- |
 | `brd4121a` | `0x8000000` |
+| `brd4407a` (SIMG301) | `0x01000000` |
 
 ```sh
 export FLASH_REGIONS_TEST=0x8000000
+# brd4407a / SIMG301: export FLASH_REGIONS_TEST=0x01000000
 export CHIP=EFR32MG26BXXXF3200
 export HOST_IP=<board_ip>
 export ADAPTER_SN=<adapter_serial>
@@ -141,7 +143,7 @@ bash execute_integration_test.sh <BOARD_NAME> <TASK> <COMPONENTS> <ADAPTER_SN> <
 
 | Argument | Values |
 | --- | --- |
-| `$1` BOARD_NAME | `brd4121a` |
+| `$1` BOARD_NAME | `brd4121a`, `brd4407a` |
 | `$2` TASK | `all`, `gen-only`, `run-only` |
 | `$3` COMPONENTS | `all`, or a single integration target |
 | `$4` ADAPTER_SN | Adapter serial number |

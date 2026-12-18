@@ -254,8 +254,15 @@ class iec60730TestBase():
         #self.logger = LogGen.loggen()
 
     def post_exec_test(self):
-        self.init_connect_group()
-        self._jlink.close()
+        try:
+            self.init_connect_group()
+        except Exception:
+            pass
+        try:
+            self._jlink.close()
+        except Exception as e:
+            logging.error("J-Link close failed: {}".format(e))
+        self._is_connected = False
         logging.info("Disconnected")
 
     def get_variable_address(self, relative_path, var_name):
@@ -304,17 +311,18 @@ def iec60730_test_case(testcase):
             self.pre_exec_test()
             logging.info("----------------- Start testcase: " + testcase)
             print("{}: ".format(testcase))
-            result = f(self, *args)
-            # try:
-            #     result = f(self, *args)
-            # except Exception as e:
-            #     print ("Exception msg: {}".format(e))
-            #     result = False
-            # print result of test case 0: pass 1:fail
-            print (result)
-            logging.info("Result testcase {}: {}".format(testcase, result))
-            logging.info("----------------- End testcase: ")
-            self.post_exec_test()
+            result = None
+            try:
+                result = f(self, *args)
+                # print result of test case 0: pass 1:fail
+                print(result)
+                logging.info("Result testcase {}: {}".format(testcase, result))
+            finally:
+                logging.info("----------------- End testcase: ")
+                try:
+                    self.post_exec_test()
+                except Exception as e:
+                    logging.error("post_exec_test failed: {}".format(e))
             return result
         return wrapper
     return _iec60730_test_case

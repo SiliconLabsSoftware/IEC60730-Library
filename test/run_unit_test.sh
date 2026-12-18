@@ -3,6 +3,9 @@
 # This script runs unit tests for a specified board and compiler.
 # Usage: ./run_unit_test.sh <BOARD_NAME> <ADAPTER_SN> <COMPILER>
 # Example: bash run_unit_test.sh brd4187c 440111030 GCC
+# Example: bash run_unit_test.sh brd4407a 440111030 GCC
+# brd4407a / SIMG301 CRC images use FLASH_REGIONS_TEST=0x01000000
+# (trustzone-unaware start; set by the Makefile and execute_unit_test.sh).
 
 BOARD_NAME=$1
 ADAPTER_SN=$2
@@ -12,6 +15,11 @@ LOG_PATH=$(pwd)/../log
 IMAGE_PATH=$(pwd)/../build/test/unit_test/build/$BOARD_NAME/$COMPILER
 TEST_SCRIPT=$(pwd)/test_script/unit_test_iec60730_get_report.py
 DEVICE_NAME=
+
+# brd4407a / SIMG301: trustzone-unaware CRC flash start (same as Makefile).
+if [[ "$BOARD_NAME" == "brd4407a" || "$BOARD_NAME" == *"SIMG301"* ]]; then
+    export FLASH_REGIONS_TEST=0x11000000
+fi
 
 # Function to get the device name using the adapter serial number
 function get_device_name {
@@ -24,6 +32,10 @@ function get_device_name {
 }
 
 DEVICE_NAME=$(get_device_name $ADAPTER_SN)
+# J-Link device string for SIMG301 (same heuristic as execute_unit_test.sh).
+if [[ "$DEVICE_NAME" == *"SiMG301"* ]]; then
+    DEVICE_NAME=SixG301xxxxL
+fi
 
 # Create log directory if it doesn't exist
 if [ ! -e "$LOG_PATH" ]; then

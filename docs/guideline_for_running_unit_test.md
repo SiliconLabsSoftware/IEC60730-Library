@@ -50,10 +50,13 @@ export PATH=/path/to/slc_cli:$PATH
 | Device | Flash start |
 | --- | --- |
 | `brd4121a` | `0x8000000` |
+| `brd4407a` (SIMG301) | `0x01000000` |
 
 ```sh
 # brd4121a
 export FLASH_REGIONS_TEST=0x8000000
+# brd4407a / SIMG301 (trustzone-unaware CRC start)
+export FLASH_REGIONS_TEST=0x01000000
 ```
 
 > [!NOTE]
@@ -97,7 +100,7 @@ bash execute_unit_test.sh <BOARD_NAME> <TASK> <COMPONENTS> <ADAPTER_SN> <COMPILE
 
 | Argument | Values |
 | --- | --- |
-| `$1` BOARD_NAME | `brd4121a` |
+| `$1` BOARD_NAME | `brd4121a`, `brd4407a` |
 | `$2` TASK | `all`, `gen-only`, `run-only` |
 | `$3` COMPONENTS | `all`, or a single target such as `unit_test_iec60730_bist` |
 | `$4` ADAPTER_SN | J-Link / adapter serial number |

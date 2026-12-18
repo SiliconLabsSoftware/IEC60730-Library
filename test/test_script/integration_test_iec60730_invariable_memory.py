@@ -59,10 +59,16 @@ class iec60730_imc(unittest.TestCase, iec60730TestBase):
                                 typeflags=enums.JLinkBreakpoint.ANY)
 
   ## Run to breakpoint.
+  # Always clear then arm a single HW breakpoint (Cortex-M33 FPB limit safe).
+  # setbkp kept for call-site compatibility; arming always re-sets the label.
   def reach_to_breakpoint(self, label, setbkp, time) :
-    if setbkp :
-      self.set_breakpoint(label)
+    if label not in asm_labels:
+      self.fail("Unknown asm label: " + label)
 
+    self.adapter.clear_all_breakpoints()
+    self.set_breakpoint(label)
+
+    logging.info("Run to bkp: " + label)
     pc = self.adapter.run_to_breakpoint(time)
     self.assertEqual(pc, asm_labels[label], \
                     "DUT failed to stop at " + label + \
@@ -196,8 +202,6 @@ class iec60730_imc(unittest.TestCase, iec60730TestBase):
     self.adapter.clear_all_breakpoints()
     self.adapter.reset()
 
-    firstTime = True
-
     # Reset device & jump to break point
     self.reach_to_breakpoint('IEC60730_IMC_BIST_START_BKPT', True, 1)
     self.adapter.clear_all_breakpoints()
@@ -212,9 +216,8 @@ class iec60730_imc(unittest.TestCase, iec60730TestBase):
 
     while iec60730_run_crc[0] < rom_end_location :
       # logging.info("TC: iec60730_run_crc: " + hex(iec60730_run_crc[0]) + " < ROM_END: " + hex(rom_end_location))
-      self.reach_to_breakpoint('IEC60730_IMC_BIST_CRCBLOCK_BKPT', firstTime, 1)
+      self.reach_to_breakpoint('IEC60730_IMC_BIST_CRCBLOCK_BKPT', True, 1)
       iec60730_run_crc = self.adapter.memory_read32(iec60730_run_crc_location, 1)
-      firstTime = False
 
     self.adapter.clear_all_breakpoints()
 

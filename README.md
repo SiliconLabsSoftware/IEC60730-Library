@@ -237,6 +237,7 @@ cd test
 bash execute_unit_test.sh brd4121a all all <ADAPTER_SN> GCC
 # or
 bash execute_integration_test.sh brd4121a all all <ADAPTER_SN> GCC
+# Series 3 (SIMG301 / BRD4407A): bash execute_unit_test.sh brd4407a all all <ADAPTER_SN> GCC
 ```
 
 Scripts resolve paths from their own location, so `bash test/execute_unit_test.sh ...` from the repo root also works. Prefer `cd test` to match the guidelines.

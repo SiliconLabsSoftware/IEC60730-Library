@@ -3,7 +3,7 @@
 # Usage (recommended from test/; also safe from repo root):
 #   bash execute_integration_test.sh <BOARD_NAME> <TASK> <COMPONENTS> <ADAPTER_SN> <COMPILER> [OPTIONS]
 #
-#   BOARD_NAME  : brd4121a
+#   BOARD_NAME  : brd4121a, brd4407a (SIMG301)
 #   TASK        : all, gen-only, run-only
 #   COMPONENTS  : all, or a single integration_test_iec60730_* target
 #   ADAPTER_SN  : J-Link / adapter serial number
@@ -13,6 +13,7 @@
 # Examples:
 #   cd test && bash execute_integration_test.sh brd4121a all all 440111030 GCC
 #   bash test/execute_integration_test.sh brd4121a all all 440111030 GCC "-DENABLE_CAL_CRC_32=ON"
+#   bash test/execute_integration_test.sh brd4407a all all 440111030 GCC
 
 # Paths are anchored to this script's directory so cwd may be test/ or repo root.
 BASH_DIRECTION="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -69,6 +70,17 @@ DEVICE_NAME=$(get_device_name $ADAPTER_SN)
 if [[ "$DEVICE_NAME" == *"EFR32MG26B"* ]]; then
     DEVICE_NAME=EFR32MG26BxxxF3200
 fi
+# J-Link device entry is SIxx301. commander may return a longer SIMG301 OPN.
+# commander flash does not use DEVICE_NAME; this is only for J-Link set_device.
+if [[ "$DEVICE_NAME" == *"SiMG301"* ]]; then
+    DEVICE_NAME=SixG301xxxxL
+fi
+
+# TrustZone-unaware CRC flash start for cal_crc (same as Makefile).
+# Secure alias 0x11000000 is not used.
+# if [[ "$BOARD_NAME" == "brd4407a" || "$BOARD_NAME" == *"SIMG301"* ]]; then
+#     export FLASH_REGIONS_TEST=0x01000000
+# fi
 
 cd $BASH_DIRECTION/..
 if [ ! -e "log" ];then

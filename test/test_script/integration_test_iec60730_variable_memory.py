@@ -61,9 +61,15 @@ class iec60730_vmc(unittest.TestCase, iec60730TestBase):
                                 typeflags=enums.JLinkBreakpoint.ANY)
 
   ## Run to breakpoint.
+  # Always clear then arm a single HW breakpoint. Cortex-M33 FPB is limited
+  # (~8 slots); stacking phase breakpoints overflows SetBPEx. setbkp is kept
+  # for call-site compatibility and is treated as always True for arming.
   def reach_to_breakpoint(self, label, setbkp, time) :
-    if setbkp :
-      self.set_breakpoint(label)
+    if label not in asm_labels:
+      self.fail("Unknown asm label: " + label)
+
+    self.adapter.clear_all_breakpoints()
+    self.set_breakpoint(label)
 
     logging.info("Run to bkp: " + label)
     pc = self.adapter.run_to_breakpoint(time)
@@ -128,73 +134,71 @@ class iec60730_vmc(unittest.TestCase, iec60730TestBase):
     self.adapter.clear_all_breakpoints()
     self.adapter.reset()
 
-    firstTime = True
-
-    self.reach_to_breakpoint('IEC60730_VMC_POST_START_BKPT', True, 1)
-    self.adapter.clear_all_breakpoints()
-
-    iec60730_rt_check_location = variables['iec60730_rt_check']
-    iec60730_rt_check = self.adapter.memory_read32(iec60730_rt_check_location, 1)
-
-    phaseSteps = ['IEC60730_MARCHC_STEP_SAVE',
-                  'IEC60730_MARCHC_STEP_STEP1',
-                  'IEC60730_MARCHC_STEP_STEP2',
-                  'IEC60730_MARCHC_STEP_STEP3',
-                  'IEC60730_MARCHC_STEP_STEP4',
-                  'IEC60730_MARCHC_STEP_STEP5',
-                  'IEC60730_MARCHC_STEP_STEP6',
-                  'IEC60730_MARCHC_STEP_RESTORE',
-                  'IEC60730_MARCHC_STEP_MARCH_RET',
-                  'IEC60730_VMC_POST_MARCHC_STEP_BKPT']
-
-    num_ram_regions_check = self.adapter.memory_read32(variables['num_ram_regions_check'], 1)
-    self.assertNotEqual(0, num_ram_regions_check[0],\
-                    "Can not read num_ram_regions_check value")
-    logging.info("Number regions test: " + str(num_ram_regions_check[0]))
-    integration_test_vmc_region_test = variables['integration_test_vmc_region_test']
-    self.assertNotEqual(0, integration_test_vmc_region_test,\
-                    "Can not read integration_test_vmc_region_test address")
-    #logging.info("Read integration_test_vmc_region_test value: " + hex(integration_test_vmc_region_test))
-    region_test = self.adapter.memory_read32(integration_test_vmc_region_test, num_ram_regions_check[0]*2)
-    self.assertNotEqual(0, region_test[0],\
-                    "Can not read integration_test_vmc_region_test address")
-    current_test_region = 0
-    while current_test_region < num_ram_regions_check[0]:
-      logging.info("Region " + str(current_test_region) + " -- start: " + hex(region_test[2*current_test_region])+
-                  " end: " + hex(region_test[2*current_test_region+1]))
-      current_test_region = current_test_region + 1
-
-    # ram_test_end = self.adapter.memory_read32(variables['ram_test_end'], 1)
-    # self.assertNotEqual(0, ram_test_end[0],\
-    #                 "Can not read ram_test_end value")
-    # logging.info("Read ram test end value: " + hex(ram_test_end[0]))
-
-    current_test_region = 0
-    while current_test_region < num_ram_regions_check[0]:
-      iec60730_rt_check[0] = region_test[2*current_test_region]
-      while iec60730_rt_check[0] < region_test[2*current_test_region+1]:
-        logging.info(" iec60730_rt_check: " + hex(iec60730_rt_check[0]))
-        for phase in phaseSteps :
-          self.reach_to_breakpoint(phase, firstTime, 1)
-        iec60730_rt_check = self.adapter.memory_read32(iec60730_rt_check_location, 1)
-        firstTime = False
+    try:
+      self.reach_to_breakpoint('IEC60730_VMC_POST_START_BKPT', True, 1)
       self.adapter.clear_all_breakpoints()
-      current_test_region = current_test_region + 1
-      firstTime = True
 
-    # self.adapter.clear_all_breakpoints()
+      iec60730_rt_check_location = variables['iec60730_rt_check']
+      iec60730_rt_check = self.adapter.memory_read32(iec60730_rt_check_location, 1)
 
-    phaseBuffs = ['IEC60730_VMC_POST_CHECK_BKBUF_BKPT',
-                  'IEC60730_MARCHC_STEP_BUFF1',
-                  'IEC60730_MARCHC_STEP_BUFF2',
-                  'IEC60730_MARCHC_STEP_BUFF3',
-                  'IEC60730_MARCHC_STEP_BUFF4',
-                  'IEC60730_MARCHC_STEP_BUFF5',
-                  'IEC60730_MARCHC_STEP_BUFF6',
-                  'IEC60730_MARCHC_STEP_MARCH_RET',
-                  'IEC60730_MARCHC_STEP_RET']
-    for phase in phaseBuffs :
-      self.reach_to_breakpoint(phase, True, 1)
+      phaseSteps = ['IEC60730_MARCHC_STEP_SAVE',
+                    'IEC60730_MARCHC_STEP_STEP1',
+                    'IEC60730_MARCHC_STEP_STEP2',
+                    'IEC60730_MARCHC_STEP_STEP3',
+                    'IEC60730_MARCHC_STEP_STEP4',
+                    'IEC60730_MARCHC_STEP_STEP5',
+                    'IEC60730_MARCHC_STEP_STEP6',
+                    'IEC60730_MARCHC_STEP_RESTORE',
+                    'IEC60730_MARCHC_STEP_MARCH_RET',
+                    'IEC60730_VMC_POST_MARCHC_STEP_BKPT']
+
+      num_ram_regions_check = self.adapter.memory_read32(variables['num_ram_regions_check'], 1)
+      self.assertNotEqual(0, num_ram_regions_check[0],\
+                      "Can not read num_ram_regions_check value")
+      logging.info("Number regions test: " + str(num_ram_regions_check[0]))
+      integration_test_vmc_region_test = variables['integration_test_vmc_region_test']
+      self.assertNotEqual(0, integration_test_vmc_region_test,\
+                      "Can not read integration_test_vmc_region_test address")
+      region_test = self.adapter.memory_read32(integration_test_vmc_region_test, num_ram_regions_check[0]*2)
+      self.assertNotEqual(0, region_test[0],\
+                      "Can not read integration_test_vmc_region_test address")
+      current_test_region = 0
+      while current_test_region < num_ram_regions_check[0]:
+        logging.info("Region " + str(current_test_region) + " -- start: " + hex(region_test[2*current_test_region])+
+                    " end: " + hex(region_test[2*current_test_region+1]))
+        current_test_region = current_test_region + 1
+
+      # One HW BP at a time (see reach_to_breakpoint); always re-arm each phase.
+      self.adapter.clear_all_breakpoints()
+      current_test_region = 0
+      while current_test_region < num_ram_regions_check[0]:
+        iec60730_rt_check[0] = region_test[2*current_test_region]
+        while iec60730_rt_check[0] < region_test[2*current_test_region+1]:
+          logging.info(" iec60730_rt_check: " + hex(iec60730_rt_check[0]))
+          for phase in phaseSteps :
+            self.reach_to_breakpoint(phase, True, 1)
+          iec60730_rt_check = self.adapter.memory_read32(iec60730_rt_check_location, 1)
+        self.adapter.clear_all_breakpoints()
+        current_test_region = current_test_region + 1
+
+      self.adapter.clear_all_breakpoints()
+
+      phaseBuffs = ['IEC60730_VMC_POST_CHECK_BKBUF_BKPT',
+                    'IEC60730_MARCHC_STEP_BUFF1',
+                    'IEC60730_MARCHC_STEP_BUFF2',
+                    'IEC60730_MARCHC_STEP_BUFF3',
+                    'IEC60730_MARCHC_STEP_BUFF4',
+                    'IEC60730_MARCHC_STEP_BUFF5',
+                    'IEC60730_MARCHC_STEP_BUFF6',
+                    'IEC60730_MARCHC_STEP_MARCH_RET',
+                    'IEC60730_MARCHC_STEP_RET']
+      for phase in phaseBuffs :
+        self.reach_to_breakpoint(phase, True, 1)
+    finally:
+      try:
+        self.adapter.clear_all_breakpoints()
+      except Exception:
+        pass
 
     return True
 
@@ -339,8 +343,6 @@ class iec60730_vmc(unittest.TestCase, iec60730TestBase):
     self.adapter.clear_all_breakpoints()
     self.adapter.reset()
 
-    firstTime = True
-
     self.reach_to_breakpoint('IEC60730_VMC_BIST_START_BKPT', True, 1)
     self.adapter.clear_all_breakpoints()
 
@@ -372,7 +374,6 @@ class iec60730_vmc(unittest.TestCase, iec60730TestBase):
     integration_test_vmc_region_test = variables['integration_test_vmc_region_test']
     self.assertNotEqual(0, integration_test_vmc_region_test,\
                     "Can not read integration_test_vmc_region_test address")
-    #logging.info("Read integration_test_vmc_region_test value: " + hex(integration_test_vmc_region_test))
     region_test = self.adapter.memory_read32(integration_test_vmc_region_test, num_ram_regions_check[0]*2)
     self.assertNotEqual(0, region_test[0],\
                     "Can not read integration_test_vmc_region_test address")
@@ -382,32 +383,17 @@ class iec60730_vmc(unittest.TestCase, iec60730TestBase):
                   " end: " + hex(region_test[2*current_test_region+1]))
       current_test_region = current_test_region + 1
 
-    # ram_test_end = self.adapter.memory_read32(variables['ram_test_end'], 1)
-    # self.assertNotEqual(0, ram_test_end[0],\
-    #                 "Can not read ram_test_end value")
-    # logging.info("Read ram test end value: " + hex(ram_test_end[0]))
-
-    # logging.info("Read ram test end value: " + hex(ram_test_end[0]))
-    # while iec60730_rt_check[0] < ram_test_end[0] :
-    #   logging.info("TC: iec60730_rt_check: " + hex(iec60730_rt_check[0]))
-    #   for phase in phaseSteps :
-    #     self.reach_to_breakpoint(phase, firstTime, 1)
-    #   iec60730_rt_check = self.adapter.memory_read32(iec60730_rt_check_location, 1)
-    #   firstTime = False
-
+    # One HW BP at a time; always re-arm each phase (no firstTime stacking).
     current_test_region = 0
     while current_test_region < num_ram_regions_check[0]:
       iec60730_rt_check[0] = region_test[2*current_test_region]
       while iec60730_rt_check[0] < region_test[2*current_test_region+1]:
         logging.info(" iec60730_rt_check: " + hex(iec60730_rt_check[0]))
         for phase in phaseSteps :
-          self.reach_to_breakpoint(phase, firstTime, 1)
-        #iec60730_rt_check[0] = iec60730_rt_check[0]+8
+          self.reach_to_breakpoint(phase, True, 1)
         iec60730_rt_check = self.adapter.memory_read32(iec60730_rt_check_location, 1)
-        firstTime = False
       self.adapter.clear_all_breakpoints()
       current_test_region = current_test_region + 1
-      firstTime = True
 
     self.adapter.clear_all_breakpoints()
 

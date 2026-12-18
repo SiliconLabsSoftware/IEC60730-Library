@@ -3,6 +3,7 @@
 # This script runs integration tests for a specified board and compiler.
 # Usage: ./run_integration_test.sh <BOARD_NAME> <ADAPTER_SN> <COMPILER> <HOST_IP> <OPTION_INTEGRATION_TEST>
 # Example: bash run_integration_test.sh brd4187c 440111030 GCC 192.168.1.100 "INTEGRATION_TEST_WDOG1_ENABLE=ON"
+# Example: bash run_integration_test.sh brd4407a 440111030 GCC 192.168.1.100 "INTEGRATION_TEST_WDOG1_ENABLE=ON"
 
 BOARD_NAME=$1
 ADAPTER_SN=$2
@@ -26,11 +27,20 @@ function get_device_name {
 }
 
 DEVICE_NAME=$(get_device_name $ADAPTER_SN)
+# J-Link device string for SIMG301 (same heuristic as execute_integration_test.sh).
+if [[ "$DEVICE_NAME" == *"SiMG301"* ]]; then
+    DEVICE_NAME=SixG301xxxxL
+fi
 
 # Set FLASH_REGIONS_TEST for brd4187c or MG24
 if [[ "$BOARD_NAME" == "brd4187c" || "$BOARD_NAME" == "MG24" ]]; then
     export FLASH_REGIONS_TEST=0x8000000
 fi
+# brd4407a / SIMG301: trustzone-unaware CRC flash start (same as Makefile).
+# Do not use the secure alias 0x11000000.
+# if [[ "$BOARD_NAME" == "brd4407a" || "$BOARD_NAME" == *"SIMG301"* ]]; then
+#     export FLASH_REGIONS_TEST=0x01000000
+# fi
 
 export HOST_IP=$HOST_IP
 
