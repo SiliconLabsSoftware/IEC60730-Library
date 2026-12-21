@@ -17,9 +17,9 @@ TEST_SCRIPT=$(pwd)/test_script/unit_test_iec60730_get_report.py
 DEVICE_NAME=
 
 # brd4407a / SIMG301: trustzone-unaware CRC flash start (same as Makefile).
-if [[ "$BOARD_NAME" == "brd4407a" || "$BOARD_NAME" == *"SIMG301"* ]]; then
-    export FLASH_REGIONS_TEST=0x11000000
-fi
+# if [[ "$BOARD_NAME" == "brd4407a" || "$BOARD_NAME" == *"SIMG301"* ]]; then
+#     export FLASH_REGIONS_TEST=0x11000000
+# fi
 
 # Function to get the device name using the adapter serial number
 function get_device_name {

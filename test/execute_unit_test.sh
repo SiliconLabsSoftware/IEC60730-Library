@@ -67,9 +67,9 @@ fi
 
 # TrustZone-unaware CRC flash start for cal_crc (same as Makefile).
 # Secure alias 0x11000000 is not used.
-if [[ "$BOARD_NAME" == "brd4407a" || "$BOARD_NAME" == *"SIMG301"* ]]; then
-    export FLASH_REGIONS_TEST=0x11000000
-fi
+# if [[ "$BOARD_NAME" == "brd4407a" || "$BOARD_NAME" == *"SIMG301"* ]]; then
+#     export FLASH_REGIONS_TEST=0x11000000
+# fi
 
 cd $BASH_DIRECTION/..
 if [ ! -e "log" ];then
