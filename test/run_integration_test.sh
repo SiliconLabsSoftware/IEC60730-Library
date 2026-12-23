@@ -36,11 +36,6 @@ fi
 if [[ "$BOARD_NAME" == "brd4187c" || "$BOARD_NAME" == "MG24" ]]; then
     export FLASH_REGIONS_TEST=0x8000000
 fi
-# brd4407a / SIMG301: trustzone-unaware CRC flash start (same as Makefile).
-# Do not use the secure alias 0x11000000.
-# if [[ "$BOARD_NAME" == "brd4407a" || "$BOARD_NAME" == *"SIMG301"* ]]; then
-#     export FLASH_REGIONS_TEST=0x01000000
-# fi
 
 export HOST_IP=$HOST_IP
 

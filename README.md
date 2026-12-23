@@ -255,3 +255,5 @@ Scripts resolve paths from their own location, so `bash test/execute_unit_test.s
 | Permission errors under `~/.silabs` | Pre-create as your user, or `sudo chown -R "$USER" ~/.silabs` after a root-owned bind mount. |
 | Wrong `.s37` / missing CRC image | Use the artifact paths above; for invariable memory flash `*_crc16.s37` or `*_crc32.s37`. |
 | MG26 CRC / flash address wrong | Prefer `make BOARD_NAME=EFR32MG26A020F1024IM68 …` (sets `FLASH_REGIONS_TEST`). If invoking CMake directly, export `FLASH_REGIONS_TEST=0x08000000` for MG26. |
+| XG301 flash address for testing wrong | Prefer `export FLASH_REGIONS_TEST=0x01000000` for unit test, and `export FLASH_REGIONS_TEST=0x11000000` for integration test. |
+| XG301 Secure/NonSecure flash address | XG301 used Flash regions 0x01000000 for NonSecure. With trustzone (Secure), it uses Flash regions 0x11000000 |
