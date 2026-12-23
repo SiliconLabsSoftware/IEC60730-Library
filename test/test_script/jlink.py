@@ -331,7 +331,6 @@ class JLinkDll:
                 (time.perf_counter() - startTime) < timeout:
             isHalted = self.halted()
 
-        pc_halt = 0
         if not isHalted:
             try:
                 self.halt()
@@ -345,7 +344,7 @@ class JLinkDll:
             raise errors.JLinkException(
                 "Timeout waiting for breakpoint (%.3fs), pc=%s" % (timeout, pc_msg))
 
-        # pc_halt = self.register_read("R15 (PC)")
+        pc_halt = self.register_read("R15 (PC)")
         logging.debug("Halted at: " + hex(pc_halt))
         return pc_halt
 

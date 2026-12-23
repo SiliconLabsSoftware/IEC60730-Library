@@ -147,6 +147,22 @@ function(fix_slc_cmake_targets sdk_dir)
   set(_vmc_dir "${sdk_dir}/src/lib_iec60730_vmc_support_cmake")
   rename_slc_generated_target("${_vmc_dir}/lib_iec60730_vmc_support.cmake" "slc_lib_iec60730_vmc_support")
   rename_slc_generated_target("${_vmc_dir}/CMakeLists.txt" "slc_lib_iec60730_vmc_support")
+
+  # NS autogen was snapshotted under vmc_support_cmake/; retarget paths away from
+  # shared src/autogen (overwritten by secure SLC generate).
+  set(_vmc_cmake "${_vmc_dir}/lib_iec60730_vmc_support.cmake")
+  if(EXISTS "${_vmc_cmake}" AND IS_DIRECTORY "${_vmc_dir}/autogen")
+    file(READ "${_vmc_cmake}" _vmc_content)
+    string(REPLACE
+      [[${CMAKE_CURRENT_LIST_DIR}/../autogen]]
+      [[${CMAKE_CURRENT_LIST_DIR}/autogen]]
+      _vmc_content "${_vmc_content}")
+    string(REPLACE [["../autogen/]] [["${CMAKE_CURRENT_LIST_DIR}/autogen/]]
+      _vmc_content "${_vmc_content}")
+    string(REPLACE [["../autogen"]] [["${CMAKE_CURRENT_LIST_DIR}/autogen"]]
+      _vmc_content "${_vmc_content}")
+    file(WRITE "${_vmc_cmake}" "${_vmc_content}")
+  endif()
 endfunction(fix_slc_cmake_targets)
 
 function(generate_lib_iec60730 relative_dir)
@@ -178,9 +194,12 @@ function(generate_lib_iec60730 relative_dir)
           -p ${FULL_DIR}/lib_iec60730.slcp
           -np -d ${FULL_DIR}/src -cpproj -name=lib_iec60730_vmc_support -o cmake --with ${BOARD_NAME}
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
-        # SLC 6.x always writes cmake_gcc/; preserve VMC project before overwrite
+        # SLC 6.x always writes cmake_gcc/; preserve VMC project + NS autogen before
+        # secure generate overwrites shared src/autogen (and cmake_*).
         file(REMOVE_RECURSE ${FULL_DIR}/src/lib_iec60730_vmc_support_cmake)
         file(RENAME ${FULL_DIR}/src/${_cmake_subdir} ${FULL_DIR}/src/lib_iec60730_vmc_support_cmake)
+        file(COPY ${FULL_DIR}/src/autogen
+             DESTINATION ${FULL_DIR}/src/lib_iec60730_vmc_support_cmake)
         execute_process(COMMAND slc generate
           --slconf=${SLC_SLCONF}
           -p ${FULL_DIR}/lib_iec60730_secure.slcp
@@ -202,6 +221,8 @@ function(generate_lib_iec60730 relative_dir)
           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
         file(REMOVE_RECURSE ${FULL_DIR}/src/lib_iec60730_vmc_support_cmake)
         file(RENAME ${FULL_DIR}/src/${_cmake_subdir} ${FULL_DIR}/src/lib_iec60730_vmc_support_cmake)
+        file(COPY ${FULL_DIR}/src/autogen
+             DESTINATION ${FULL_DIR}/src/lib_iec60730_vmc_support_cmake)
         execute_process(COMMAND slc generate
           --slconf=${SLC_SLCONF}
           -p ${FULL_DIR}/lib_iec60730_secure.slcp
