@@ -1,3 +1,17 @@
+2.5.0 Release (SDK Extension)
+
+- Package / SDK Extension version: **2.5.0** (`iec60730.slce`). Runtime library version remains **2.0.1** (`IE60730_LIBRARY_VERSION` in `lib/inc/sl_iec60730.h`).
+- Align the extension and samples with **Simplicity SDK (SSDK / SimSDK) 2026.12.0** (`recipe.toml`, `iec60730.slce`, demo/test `.slcp` files).
+- Default SDK profile renamed to `ssdk_2026_12` (replaces `ssdk_2026_6`).
+- Document platform changes in Simplicity SDK 2026.12.0 that affect this package (UARTDRV deprecation in favor of `sl_uart`, Mbed TLS 4.x / PSA Crypto for apps that use crypto, updated HAL notes). Core IEC60730 diagnostics continue to use register-level / HAL-compatible WDOG and memory APIs.
+- Demo projects that still use UARTDRV define `SL_SUPPRESS_DEPRECATION_WARNINGS_SDK_2026_12` during migration; OEMs should plan migration to `sl_uart` before UARTDRV removal (planned December 2027).
+- Toolchain pin remains **GNU Arm Embedded Toolchain 14.2** (`gcc-arm-none-eabi` in `recipe.toml`).
+
+2.4.0 Release (SDK Extension)
+
+- Package / SDK Extension version: **2.4.0** (`iec60730.slce`). Runtime library version remains **2.0.1**.
+- Align with Simplicity SDK **2026.6.2** (MG26, Series 3 / BRD4407A test coverage, dual generate Secure/NS VMC support fixes).
+
 2.3.0 Release
 
 - Add support for the EFR32MG26 family.

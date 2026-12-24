@@ -1,7 +1,7 @@
 
 [dependency]
   commander = "~"
-  simplicity-sdk = [{ version = "2026.6.2" }]
+  simplicity-sdk = [{ version = "2026.12.0" }]
   slc-cli = [{ version = "6.0.23" }]
   ninja = "~"
   cmake = "~"

@@ -69,7 +69,7 @@
  * For the latest SDK releases, refer to Simplicity Studio 6 and the Simplicity SDK Suite documentation.
  *
  * @note The IEC60730 library is provided as an extension for 
- * Simplicity SDK Suite 2026.6.0 and is supported in Simplicity Studio 6.
+ * Simplicity SDK Suite 2026.12.0 and is supported in Simplicity Studio 6.
  *
  * Details on the validation test setup used internally by Silicon Labs can
  * be found at \link IEC60730_VERIFICATION IEC60730 Test Specification\endlink.
@@ -206,7 +206,7 @@
  * @section compilers Compiler specifications
  * The C compilers:
  *
- * - GNU GCC V12.2
+ * - GNU GCC V14.2 (`gcc-arm-none-eabi` 14.2.rel1 via `recipe.toml`)
  *
  * - IAR EW for ARM V9.20
  *
@@ -240,14 +240,20 @@
  *
  * - SDK support:
  *
- *   - Simplicity SDK Suite 2026.6.0
+ *   - Simplicity SDK Suite 2026.12.0
+ *
+ * @note Simplicity SDK 2026.12.0 deprecates UARTDRV in favor of the new
+ * `sl_uart` driver and upgrades Mbed TLS to 4.x (PSA Crypto). The IEC60730
+ * core library does not call UARTDRV or legacy Mbed TLS crypto APIs. Sample
+ * demos that still use UARTDRV may define
+ * `SL_SUPPRESS_DEPRECATION_WARNINGS_SDK_2026_12` until migrated to `sl_uart`.
  *
  * @note If you want this extension to match a different Simplicity SDK Suite version, update the sdk field in the `iec60730.slce` file.
  * For example, you want to use simplicity sdk version:
  * ```sh
  * sdk:
  * id: simplicity_sdk
- * version: 2026.6.0
+ * version: 2026.12.0
  * ```
  *
  * @section system_architecture_spec System Architecture

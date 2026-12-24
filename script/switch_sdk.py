@@ -77,7 +77,7 @@ def main():
     print(
         "Note: tracked files were overwritten from profile snapshots "
         "(*.patch are full-file copies, not git diffs). "
-        "Restore with: make apply-sdk-profile PROFILE=ssdk_2026_6 "
+        "Restore with: make apply-sdk-profile PROFILE=ssdk_2026_12 "
         "before commit unless changing the default."
     )
 

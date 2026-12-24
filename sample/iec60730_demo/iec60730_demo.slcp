@@ -13,11 +13,11 @@ description: >
 author: Silicon Laboratories, Inc.
 
 sdk_extension:
-  - {id: iec60730, version: 2.4.0, vendor: silabs}
+  - {id: iec60730, version: 2.5.0, vendor: silabs}
 
 sdk:
   id: simplicity_sdk
-  version: 2026.6.2
+  version: 2026.12.0
 
 component:
   - from: iec60730
@@ -200,6 +200,8 @@ define:
     value: "\"oem_hal_config_board.h\""
   # Compiler define for TrustZone Secure (template_contribution alone does not emit this).
   - name: SL_TRUSTZONE_SECURE
+  # Simplicity SDK 2026.12.0 deprecates UARTDRV; suppress until OEM migrates to sl_uart.
+  - name: SL_SUPPRESS_DEPRECATION_WARNINGS_SDK_2026_12
 
 include:
   - path: ./

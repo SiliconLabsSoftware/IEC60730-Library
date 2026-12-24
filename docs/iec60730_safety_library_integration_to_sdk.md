@@ -73,7 +73,7 @@ SILICON LABS
 
 IEC 60730 is a safety standard used in household appliances. It defines diagnostic methods that help ensure safe device operation. This library provides tests for CPU registers, variable memory, invariable memory, program counter, clock, and interrupts.
 
-At the time of this writing, the IEC60730 Library SDK Extension **v2.3.0** has been tested on EFR32MG26 devices using GNU Arm Embedded Toolchain v12.2.1 with Simplicity SDK (SSDK) 2026.6.0. The runtime library version reported by `SL_IEC60730_LIBRARY_VERSION` **2.0.1**; only the SDK Extension package version is **2.3.0**.
+At the time of this writing, the IEC60730 Library SDK Extension **v2.5.0** targets Simplicity SDK (SSDK) **2026.12.0** with GNU Arm Embedded Toolchain **14.2** (`recipe.toml`). The runtime library version reported by `SL_IEC60730_LIBRARY_VERSION` remains **2.0.1**; only the SDK Extension package version is **2.5.0**.
 
 ## 2. Install the required software
 
@@ -93,13 +93,13 @@ The IEC60730 safety library is delivered as a Simplicity Studio SDK extension. T
 
 - Ubuntu 24.04
 - Simplicity Studio 6
-- Simplicity SDK (SSDK) 2026.6.0
-- GNU Arm Embedded Toolchain v12.2.1
+- Simplicity SDK (SSDK) 2026.12.0
+- GNU Arm Embedded Toolchain 14.2
 
 > [!NOTE]
-> **SLT supports Simplicity SDK (SimSDK) 2026.6.0** clone/setup (`make bootstrap` / `recipe.toml`).
+> **SLT supports Simplicity SDK (SimSDK) 2026.12.0** clone/setup (`make bootstrap` / `recipe.toml`).
 
-**Install Simplicity SDK 2026.6.0 in Studio:** after installing [Simplicity Studio 6](https://www.silabs.com/software-and-tools/simplicity-studio?tab=getting-started), use `PACKAGES > PACKAGE MANAGER > Simplicity SDKs > Add New SDK > Simplicity SDK 2026.6.0`.
+**Install Simplicity SDK 2026.12.0 in Studio:** after installing [Simplicity Studio 6](https://www.silabs.com/software-and-tools/simplicity-studio?tab=getting-started), use `PACKAGES > PACKAGE MANAGER > Simplicity SDKs > Add New SDK > Simplicity SDK 2026.12.0`.
 
 To add the IEC60730 extension: `SETTINGS > SDKs > <selected SDK> > Add Extension`.
 
@@ -111,6 +111,19 @@ Press `Browse` to find the directory of this extension. Then choose the folder t
 
 ![ Figure 2 Browse to extension location](./images/figure_2_brows_to_extension_location.png)
 ###### Figure 2 Browse to extension location
+
+## 3.1 Simplicity SDK 2026.12.0 API notes
+
+Simplicity SDK **2026.12.0** includes platform changes that matter when integrating this extension:
+
+| Topic | Impact on IEC60730 package |
+| --- | --- |
+| UARTDRV deprecated → prefer `sl_uart` | Core library does **not** use UARTDRV. Sample demos still use UARTDRV and define `SL_SUPPRESS_DEPRECATION_WARNINGS_SDK_2026_12` until migrated. Plan OEM migration before UARTDRV removal (target Dec 2027). |
+| Mbed TLS 4.x / PSA Crypto | Core library does **not** call legacy `mbedtls_*` crypto APIs. Apps that add crypto must follow the Silicon Labs Mbed TLS 4 migration guide. |
+| WDOG / EMU / device HAL updates | IEC60730 watchdog and reset-cause code uses register-level access compatible with Series 1/2/3; rebuild against 2026.12.0 headers after `make bootstrap`. |
+| New `sl_uart`, I3C, `sl_diag`, power-manager EM4 header split | Optional for OEM apps; not required by the Class B library core. |
+
+Official notes: [Simplicity SDK 2026.12.0 release notes](https://docs.silabs.com/sisdk-release-notes/2026.12.0/sisdk-release-notes-overview/).
 
 ## 4. Generate an example project
 
@@ -189,13 +202,13 @@ Detailed parameters are described in [Support calculate CRC](./support_calculate
 Single continuous region (start address to `check_sum`):
 
 ```bash
-arm-none-eabi-objdump -t -h -d -S '${BuildArtifactFileBaseName}.axf' >'${BuildArtifactFileBaseName}.lst' && bash ${ProjDirPath}/iec60730_2.3.0/lib/crc/sl_iec60730_cal_crc16.sh ${BuildArtifactFileBaseName} "<path_build_dir>" "<path_srecord_bin>" GCC "0x8000000"
+arm-none-eabi-objdump -t -h -d -S '${BuildArtifactFileBaseName}.axf' >'${BuildArtifactFileBaseName}.lst' && bash ${ProjDirPath}/iec60730_2.5.0/lib/crc/sl_iec60730_cal_crc16.sh ${BuildArtifactFileBaseName} "<path_build_dir>" "<path_srecord_bin>" GCC "0x8000000"
 ```
 
 Multiple regions (must match OEM Flash IMC regions; demo GCC offsets example):
 
 ```bash
-arm-none-eabi-objdump -t -h -d -S '${BuildArtifactFileBaseName}.axf' >'${BuildArtifactFileBaseName}.lst' && bash ${ProjDirPath}/iec60730_2.3.0/lib/crc/sl_iec60730_cal_crc16.sh ${BuildArtifactFileBaseName} "<path_build_dir>" "<path_srecord_bin>" GCC "0x8000000 0x8000050 0x80000a0 0x80000f0 0x8000140 0x8000190"
+arm-none-eabi-objdump -t -h -d -S '${BuildArtifactFileBaseName}.axf' >'${BuildArtifactFileBaseName}.lst' && bash ${ProjDirPath}/iec60730_2.5.0/lib/crc/sl_iec60730_cal_crc16.sh ${BuildArtifactFileBaseName} "<path_build_dir>" "<path_srecord_bin>" GCC "0x8000000 0x8000050 0x80000a0 0x80000f0 0x8000140 0x8000190"
 ```
 
 These six addresses are **three start/end pairs**. They come from the demo OEM table in `oem_iec60730.c` (`OEM_FLASH_OFFSET = 20` words → `0x50` bytes per region, with one-region gaps). See **Section 7.2** for the OEM code to modify and why multiple regions are used.
@@ -217,7 +230,7 @@ add_custom_command(TARGET iec60730_demo
     COMMAND ${CMAKE_OBJCOPY} ${OBJCOPY_BIN_CMD}  "$<TARGET_FILE:iec60730_demo>" "$<TARGET_FILE_DIR:iec60730_demo>/$<TARGET_FILE_BASE_NAME:iec60730_demo>.bin"
     # .lst + CRC-16 (*_crc16.bin/hex/s37). Use bash on Windows (MSYS/MinGW/Cygwin).
     COMMAND ${CMAKE_OBJDUMP} -t -h -d -S "$<TARGET_FILE:iec60730_demo>" > "$<TARGET_FILE_DIR:iec60730_demo>/$<TARGET_FILE_BASE_NAME:iec60730_demo>.lst"
-    COMMAND bash "${CMAKE_CURRENT_LIST_DIR}/../iec60730_2.3.0/lib/crc/sl_iec60730_cal_crc16.sh"
+    COMMAND bash "${CMAKE_CURRENT_LIST_DIR}/../iec60730_2.5.0/lib/crc/sl_iec60730_cal_crc16.sh"
             "$<TARGET_FILE_BASE_NAME:iec60730_demo>"
             "$<TARGET_FILE_DIR:iec60730_demo>"
             "C:/Program Files/srecord/bin"
@@ -458,7 +471,7 @@ Implement `sl_iec60730_safe_state` to handle detected faults. See `oem_iec60730_
 | 2.0.0 | Nov 2024 | Rewrite the documentation by the re-factory code of the library support device EFR32MG families. |
 | 2.1.0 | Aug 2026 | Update the documentation to reflect the extension configuration changes that add support for the EFR32FG23 device family. |
 | 2.2.0 | Sep 2026 | SDK Extension packaging release (library runtime version remains 2.0.0). Support for EFR32BG21 and EFR32BG24 devices. Added dual SDK support for Gecko SDK (GSDK) 4.5.0 and Simplicity SDK (SSDK) 2026.6.0. Added SDK profile switching, unit test, and integration test support. Documented that SLT provides Simplicity SDK 2026.6.0 clone/setup, while GSDK 4.5.0 is maintained on GitHub and resolved separately. |
-| 2.3.0 | Oct 2026 | Update the documentation to reflect the extension configuration changes that add support for the EFR32MG26 device 
-
-
+| 2.3.0 | Oct 2026 | Update the documentation to reflect the extension configuration changes that add support for the EFR32MG26 device family and Simplicity SDK 2026.6.0. |
+| 2.4.0 | Dec 2026 | Align extension packaging with Simplicity SDK 2026.6.2; Series 3 / MG26 test coverage updates. Runtime library remains 2.0.1. |
+| 2.5.0 | Dec 2026 | Align extension packaging and samples with Simplicity SDK 2026.12.0. Default profile `ssdk_2026_12`. Document UARTDRV → `sl_uart` deprecation and related platform notes. Toolchain pin GCC 14.2. Runtime library remains 2.0.1. |
 

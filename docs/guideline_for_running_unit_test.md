@@ -1,17 +1,17 @@
 # Guideline for Running Unit Tests
 
-This document describes how to build and run IEC60730 unit tests with **IEC60730 Library SDK Extension v2.3.0**.
+This document describes how to build and run IEC60730 unit tests with **IEC60730 Library SDK Extension v2.5.0** on **Simplicity SDK 2026.12.0**.
 
 Supported SDKs:
 
 | SDK | Version | Notes |
 | --- | --- | --- |
-| Simplicity SDK (SSDK / SimSDK) | 2026.6.0 | Clone/setup through SLT (`make bootstrap` / `recipe.toml`) |
+| Simplicity SDK (SSDK / SimSDK) | 2026.12.0 | Clone/setup through SLT (`make bootstrap` / `recipe.toml`) |
 
 > [!NOTE]
-> **SLT supports Simplicity SDK (SimSDK) 2026.6.0** clone/setup.
+> **SLT supports Simplicity SDK (SimSDK) 2026.12.0** clone/setup.
 
-The build and execution flow described in this document applies to Simplicity SDK (SimSDK) 2026.6.0.
+The build and execution flow described in this document applies to Simplicity SDK (SimSDK) 2026.12.0.
 
 ## Prerequisites
 
@@ -27,7 +27,7 @@ If you configure the environment manually:
 
 | Variable | Purpose |
 | --- | --- |
-| `SDK_PATH` | Root of Simplicity SDK 2026.6.0 |
+| `SDK_PATH` | Root of Simplicity SDK 2026.12.0 |
 | `TOOL_DIRS` | Directory containing `arm-none-eabi-gcc` |
 | `TOOL_CHAINS` | `GCC` |
 | `JLINK_PATH` | Path to `libjlinkarm.so` |
@@ -37,7 +37,7 @@ If you configure the environment manually:
 Example shapes (replace paths with your local installs):
 
 ```sh
-# Simplicity SDK 2026.6.0 (typically from SLT)
+# Simplicity SDK 2026.12.0 (typically from SLT)
 export SDK_PATH=$(slt where simplicity-sdk)
 export TOOL_DIRS=/path/to/arm-gnu-toolchain/bin
 export TOOL_CHAINS=GCC

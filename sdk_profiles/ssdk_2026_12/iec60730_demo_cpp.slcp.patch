@@ -1,74 +1,87 @@
-project_name: lib_iec60730
-package: iec60730
-quality: test
-label: Source code lib IEC60730 for unit test
+# Silicon Labs Project Configuration Tools: slcp, v0
+
+project_name: iec60730_example_demo_cpp
+label: IEC60730 Example Demo C++
+
+package: IEC60730
+category: IEC60730
+quality: production
+
 description: >
-  Source code lib IEC60730 for unit test.
-category: Example|iec60730
+  This is a Safety Libraries IEC60730 Example Demo C++.
+
+author: Silicon Laboratories, Inc.
 
 sdk_extension:
-  - {id: iec60730, version: 2.4.0, vendor: silabs}
-sdk: {id: simplicity_sdk, version: 2026.6.2, vendor: silabs}
+  - {id: iec60730, version: 2.5.0, vendor: silabs}
+
+sdk:
+  id: simplicity_sdk
+  version: 2026.12.0
 
 component:
+  - from: iec60730
+    id: iec60730_lib
+
+  - from: iec60730
+    id: iec60730_configuration_over_swo_stub
+
   - id: sl_system
+
   - id: device_init
+
+  # Series 1 has no Clock Manager init HAL. Series 2/3 use it for LF/LFRCO.
   - id: clock_manager
+    condition:
+      - device_series_2
+  - id: clock_manager
+    condition:
+      - device_series_3
+
+  - id: device_init_hfrco
+    condition:
+      - device_series_1
+  - id: device_init_hfrco
+    condition:
+      - device_series_2
   - id: uartdrv_core
-  - id: emlib_wdog
-    condition:
-      - device_series_1
-  - id: emlib_wdog
-    condition:
-      - device_series_2
-  - id: emlib_gpcrc
-    condition:
-      - device_series_1
-  - id: emlib_gpcrc
-    condition:
-      - device_series_2
-  - id: emlib_timer
-    condition:
-      - device_series_1
-  - id: emlib_timer
-    condition:
-      - device_series_2
-  - id: emlib_letimer
-    condition:
-      - device_series_1
-  - id: emlib_letimer
-    condition:
-      - device_series_2
-  - id: emlib_rmu
-    condition:
-      - device_series_1
-  - id: emlib_rmu
-    condition:
-      - device_series_2
+
   - id: iostream_usart
-    instance: [vcom]
+    instance:
+      - vcom
     condition:
       - device_series_1
   - id: iostream_usart
-    instance: [vcom]
+    instance:
+      - vcom
     condition:
       - device_series_2
   - id: iostream_eusart
-    instance: [vcom]
+    instance:
+      - vcom
     condition:
       - device_series_3
-  - id: iostream_retarget_stdio
+
   - id: udelay
-  # Required explicitly when generating for a device without a board BSP.
+
+  # oem_hal_config_board.h includes sl_board_control_config.h, which only
+  # exists when board_control is part of the project. A radio board BSP pulls
+  # it in implicitly; request it explicitly so device-only targets also get it.
   - id: board_control
-  - id: iec60730_configuration_over_swo_stub
-    from: iec60730
-  - id: iec60730_unit_test
-    from: iec60730
-  - id: iec60730_custom_linker
-    from: iec60730
+
+# A device-only target (no radio board selected) has no BSP to fill in the
+# "sl:start pin_tool" sections of sl_board_control_config.h and
+# sl_iostream_usart_vcom_config.h, so those files come out with every pin
+# #define commented out. Values placed under "configuration:" cannot fix this,
+# because SLC can only substitute defines that are actually present in the file.
+# Override the two config files with family-specific pin assignments for
+# device-only targets (no radio board selected):
+#   xG21: BRD4180A on BRD4002A
+#   xG24: BRD4187C A01 derived, QFN40-safe (PA07/PB04 vs PA09/PB05)
+# Skipped whenever a board is selected, so board-based targets keep using
+# their own BSP configuration.
 config_file:
-  - path: ../sample/iec60730_demo/config/xg21/sl_board_control_config.h
+  - path: ./config/xg21/sl_board_control_config.h
     override:
       component: board_control
       file_id: board_control_config
@@ -77,7 +90,7 @@ config_file:
     unless:
       - hardware_board
 
-  - path: ../sample/iec60730_demo/config/xg21/sl_iostream_usart_vcom_config.h
+  - path: ./config/xg21/sl_iostream_usart_vcom_config.h
     override:
       component: iostream_usart
       file_id: iostream_usart_config
@@ -87,7 +100,7 @@ config_file:
     unless:
       - hardware_board
 
-  - path: ../sample/iec60730_demo/config/xg24/sl_board_control_config.h
+  - path: ./config/xg24/sl_board_control_config.h
     override:
       component: board_control
       file_id: board_control_config
@@ -96,7 +109,7 @@ config_file:
     unless:
       - hardware_board
 
-  - path: ../sample/iec60730_demo/config/xg24/sl_iostream_usart_vcom_config.h
+  - path: ./config/xg24/sl_iostream_usart_vcom_config.h
     override:
       component: iostream_usart
       file_id: iostream_usart_config
@@ -109,6 +122,14 @@ config_file:
 configuration:
   - name: SL_BOARD_ENABLE_VCOM
     value: 0
+  - name: SL_IOSTREAM_USART_VCOM_PERIPHERAL
+    value: USART0
+    condition:
+     - device_series_2
+  - name: SL_IOSTREAM_USART_VCOM_PERIPHERAL_NO
+    value: 0
+    condition:
+     - device_series_2
   - name: SL_IOSTREAM_USART_VCOM_CONVERT_BY_DEFAULT_LF_TO_CRLF
     value: 1
     condition:
@@ -174,16 +195,59 @@ configuration:
     condition:
       - device_series_2
 
+define:
+  - name: HAL_CONFIG_HEADER
+    value: "\"oem_hal_config_board.h\""
+  # Compiler define for TrustZone Secure (template_contribution alone does not emit this).
+  - name: SL_TRUSTZONE_SECURE
+  # Simplicity SDK 2026.12.0 deprecates UARTDRV; suppress until OEM migrates to sl_uart.
+  - name: SL_SUPPRESS_DEPRECATION_WARNINGS_SDK_2026_12
+
+include:
+  - path: ./
+    file_list:
+      - path: app.h
+
+  - path: ./pictures/
+    file_list:
+      - path: test_fail.jpg
+      - path: test_pass.jpg
+
+  - path: ./oem/inc/
+    file_list:
+      - path: oem_hal_config_board.h
+      - path: oem_iec60730_timer.h
+      - path: oem_iec60730.h
+      - path: oem_iec60730_init_device.h
+      - path: oem_iec60730_comm.h
+
+source:
+  - path: main.cpp
+  - path: app.cpp
+  - path: ./oem/src/oem_iec60730_init_device.c
+  - path: ./oem/src/oem_iec60730.c
+  - path: ./oem/src/oem_iec60730_comm.c
+  - path: ./oem/src/oem_iec60730_functions.c
+  - path: ./oem/src/iec60730_stub_functions.c
+  - path: ./oem/src/oem_iec60730_timer.c
+
 toolchain_settings:
   - option: linkerfile
     value: autogen/linkerfile_iec60730.ld
     unless:
       - toolchain_iar
+
   - option: linkerfile
     value: autogen/linkerfile_iec60730.icf
     condition:
       - toolchain_iar
+
   - option: iar_linker_option
     value: "--keep check_sum --place_holder check_sum,2,.checksum,64"
     condition:
       - toolchain_iar
+
+template_contribution:
+  - name: trustzone_secure
+    priority: 0
+    value: 1

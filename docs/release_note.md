@@ -56,6 +56,21 @@ Coding convention
 ## Revision History
 
 ----------------
+2.5.0 Release (SDK Extension)
+
+- Package / SDK Extension version: **2.5.0** (`iec60730.slce`). Runtime library version remains **2.0.1**.
+- Align with **Simplicity SDK 2026.12.0** (`recipe.toml`, extension and sample `.slcp` pins).
+- Default SDK profile: `ssdk_2026_12`.
+- Document Simplicity SDK 2026.12.0 platform notes relevant to this package (UARTDRV deprecated → prefer `sl_uart`; Mbed TLS 4.x / PSA for crypto users). Demo UARTDRV builds may define `SL_SUPPRESS_DEPRECATION_WARNINGS_SDK_2026_12` during migration.
+- Toolchain: GNU Arm Embedded Toolchain **14.2** (`recipe.toml`).
+
+----------------
+2.4.0 Release (SDK Extension)
+
+- Package / SDK Extension version: **2.4.0**. Runtime library version remains **2.0.1**.
+- Align with Simplicity SDK **2026.6.2** (MG26 / Series 3 test coverage).
+
+----------------
 2.3.0 Release
 
 - Add support for the EFR32MG26 family.

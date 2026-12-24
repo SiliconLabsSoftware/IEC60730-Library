@@ -9,7 +9,7 @@
 #    - PATH            : prepended with SLT-managed tools
 #
 #  SDK profiles:
-#    - ssdk_2026_6 : Simplicity SDK (SimSDK) 2026.6.2 from SLT (`slt where simplicity-sdk`)
+#    - ssdk_2026_12 : Simplicity SDK (SimSDK) 2026.12.0 from SLT (`slt where simplicity-sdk`)
 #    - gecko_4_5   : Gecko SDK 4.5.0 maintained on GitHub; resolved via script/set_gsdk.sh
 #
 #  Required: slc-cli, java21, gcc-arm-none-eabi, commander, ninja, cmake
@@ -29,12 +29,12 @@ _set_env_repo_root="$(dirname "$(dirname "$(realpath "${BASH_SOURCE[0]}")")")"
 # which overwrites tracked project/source files from profile snapshots.
 # Explicit profile switches stay behind: make apply-sdk-profile PROFILE=...
 if [ ! -f "${_set_env_repo_root}/sdk.env" ]; then
-    echo "sdk.env not found; using default profile ssdk_2026_6."
+    echo "sdk.env not found; using default profile ssdk_2026_12."
     echo "Tracked sources are left unchanged. To switch SDK profiles, run:"
-    echo "  make apply-sdk-profile PROFILE=<ssdk_2026_6|gecko_4_5>"
+    echo "  make apply-sdk-profile PROFILE=<ssdk_2026_12|gecko_4_5>"
 
     cp \
-        "${_set_env_repo_root}/sdk_profiles/ssdk_2026_6/sdk.env.patch" \
+        "${_set_env_repo_root}/sdk_profiles/ssdk_2026_12/sdk.env.patch" \
         "${_set_env_repo_root}/sdk.env" || return 1
 fi
 
