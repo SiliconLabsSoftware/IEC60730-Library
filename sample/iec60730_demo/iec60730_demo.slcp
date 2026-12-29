@@ -44,7 +44,20 @@ component:
   - id: device_init_hfrco
     condition:
       - device_series_2
-  - id: uartdrv_core
+  # Simplicity SDK 2026.12+: replace UARTDRV with uart_usart / uart_eusart (+ uart_async).
+  - id: uart_usart
+    instance: [inst0]
+    condition:
+      - device_series_1
+  - id: uart_usart
+    instance: [inst0]
+    condition:
+      - device_series_2
+  - id: uart_eusart
+    instance: [inst0]
+    condition:
+      - device_series_3
+  - id: uart_async
 
   - id: iostream_usart
     instance:
@@ -122,6 +135,19 @@ config_file:
 configuration:
   - name: SL_BOARD_ENABLE_VCOM
     value: 0
+  # Enable DMA-queued async transfers for the OEM IEC60730 comm protocol.
+  - name: SL_UART_USART_INST0_ASYNC_ENABLE
+    value: 1
+    condition:
+      - device_series_1
+  - name: SL_UART_USART_INST0_ASYNC_ENABLE
+    value: 1
+    condition:
+      - device_series_2
+  - name: SL_UART_EUSART_INST0_ASYNC_ENABLE
+    value: 1
+    condition:
+      - device_series_3
   - name: SL_IOSTREAM_USART_VCOM_PERIPHERAL
     value: USART0
     condition:
@@ -200,8 +226,8 @@ define:
     value: "\"oem_hal_config_board.h\""
   # Compiler define for TrustZone Secure (template_contribution alone does not emit this).
   - name: SL_TRUSTZONE_SECURE
-  # Simplicity SDK 2026.12.0 deprecates UARTDRV; suppress until OEM migrates to sl_uart.
-  - name: SL_SUPPRESS_DEPRECATION_WARNINGS_SDK_2026_12
+  # Use Simplicity SDK 2026.12+ sl_uart async API in oem_iec60730_comm.c.
+  - name: SL_IEC60730_OEM_USE_SL_UART
 
 include:
   - path: ./

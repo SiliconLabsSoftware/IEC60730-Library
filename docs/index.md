@@ -65,7 +65,7 @@ The IEC60730 Library SDK Extension **v2.5.0** supports:
 
 > [!NOTE]
 > **SLT supports Simplicity SDK (SimSDK) 2026.12.0** clone/setup.
-> Default profile: `ssdk_2026_12`. See [changelog.md](./changelog.md) and [integration guide §3.1](./iec60730_safety_library_integration_to_sdk.md) for 2026.12.0 API notes (UARTDRV → `sl_uart`).
+> Default profile: `ssdk_2026_12`. See [changelog.md](./changelog.md) and [integration guide §3.1](./iec60730_safety_library_integration_to_sdk.md) for 2026.12.0 API notes. Demos on this profile use `sl_uart` async.
 
 Recommended order: `bootstrap` / `source script/set_env.sh` → `build-*`.
 

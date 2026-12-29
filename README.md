@@ -76,7 +76,7 @@ The IEC60730 Library SDK Extension **v2.5.0** supports:
 > **SLT supports Simplicity SDK (SimSDK) 2026.12.0** clone/setup (`simplicity-sdk` in `recipe.toml`).
 > Default profile is `ssdk_2026_12` (`sdk.env` / `make apply-sdk-profile PROFILE=ssdk_2026_12`). Gecko SDK 4.5.0 remains available via `PROFILE=gecko_4_5`.
 >
-> Simplicity SDK 2026.12.0 deprecates **UARTDRV** (use `sl_uart`). Sample demos may define `SL_SUPPRESS_DEPRECATION_WARNINGS_SDK_2026_12` until migrated. See [docs/changelog.md](./docs/changelog.md) and the integration guide §3.1.
+> Simplicity SDK 2026.12.0 demos use **`sl_uart` async** (`SL_IEC60730_OEM_USE_SL_UART`). Gecko SDK 4.5 demos keep UARTDRV. See [docs/changelog.md](./docs/changelog.md) and the integration guide §3.1.
 
 ## Building with CMake and SLC
 

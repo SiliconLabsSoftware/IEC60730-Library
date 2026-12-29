@@ -4,7 +4,7 @@
 - Align the extension and samples with **Simplicity SDK (SSDK / SimSDK) 2026.12.0** (`recipe.toml`, `iec60730.slce`, demo/test `.slcp` files).
 - Default SDK profile renamed to `ssdk_2026_12` (replaces `ssdk_2026_6`).
 - Document platform changes in Simplicity SDK 2026.12.0 that affect this package (UARTDRV deprecation in favor of `sl_uart`, Mbed TLS 4.x / PSA Crypto for apps that use crypto, updated HAL notes). Core IEC60730 diagnostics continue to use register-level / HAL-compatible WDOG and memory APIs.
-- Demo projects that still use UARTDRV define `SL_SUPPRESS_DEPRECATION_WARNINGS_SDK_2026_12` during migration; OEMs should plan migration to `sl_uart` before UARTDRV removal (planned December 2027).
+- Sample demos on Simplicity SDK 2026.12.0 migrate OEM UART from UARTDRV to **`sl_uart` async** (`uart_usart` / `uart_eusart` + `uart_async`, define `SL_IEC60730_OEM_USE_SL_UART`). Gecko SDK 4.5 profile keeps the UARTDRV path.
 - Toolchain pin remains **GNU Arm Embedded Toolchain 14.2** (`gcc-arm-none-eabi` in `recipe.toml`).
 
 2.4.0 Release (SDK Extension)

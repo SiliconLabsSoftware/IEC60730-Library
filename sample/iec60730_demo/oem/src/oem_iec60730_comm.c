@@ -18,10 +18,23 @@
  ******************************************************************************/
 
 #include <string.h>
-#include "uartdrv.h"
 #include "oem_iec60730.h"
 #include HAL_CONFIG_HEADER
 
+#if defined(SL_IEC60730_OEM_USE_SL_UART)
+#include "sl_uart.h"
+#include "sl_uart_instances.h"
+#else
+#include "uartdrv.h"
+#endif
+
+#if defined(SL_IEC60730_OEM_USE_SL_UART)
+#if (_SILICON_LABS_32B_SERIES >= 3)
+#define OEM_UART_HANDLE (&sl_uart_eusart_inst0_handle)
+#else
+#define OEM_UART_HANDLE (&sl_uart_usart_inst0_handle)
+#endif
+#else
 #if (_SILICON_LABS_32B_SERIES >= 3)
 #define EUSART0_INIT                                                   \
   {                                                                    \
@@ -72,7 +85,7 @@
     BSP_USART0_CTS_LOC,            /* CTS pin location             */  \
     BSP_USART0_RTS_LOC             /* RTS pin location             */  \
   }
-#elif defined(_GPIO_USART_ROUTEEN_MASK) // #define USART0_INIT
+#elif defined(_GPIO_USART_ROUTEEN_MASK)
 #define USART0_INIT                                                    \
   {                                                                    \
     USART0,                 /* USART port                   */         \
@@ -119,17 +132,19 @@
     NULL,                          /* RX operation queue           */  \
     NULL                           /* TX operation queue           */  \
   }
-#endif //defined( _USART_ROUTELOC0_MASK )
+#endif
 #endif /* Series 1 / 2 USART init */
+#endif /* !SL_IEC60730_OEM_USE_SL_UART */
 
-//#define TOOL_LOOPBACK
-
-static oem_message_buffer_t oem_tx_buffer; /*!< Transmit Buffer */
-static oem_message_buffer_t oem_rx_buffer; /*!< Receive Buffer */
-static uint8_t oem_message_byte = 0;          /*!< Byte to send */
+static oem_message_buffer_t oem_tx_buffer;
+static oem_message_buffer_t oem_rx_buffer;
+static uint8_t oem_message_byte = 0;
+#if !defined(SL_IEC60730_OEM_USE_SL_UART)
 static UARTDRV_HandleData_t oem_uart_handle;
 static UARTDRV_Handle_t oem_comm_handle = &oem_uart_handle;
-// Use 2 variables to sync TX-RX
+DEFINE_BUF_QUEUE(1, oem_comm_buffer_queue_rx_usart0);
+DEFINE_BUF_QUEUE(1, oem_comm_buffer_queue_tx_usart0);
+#endif
 static bool oem_ready_to_send_tx_message  = true;
 static bool oem_ready_to_check_rx_message = false;
 typedef uint8_t oem_usart_error_code_t;
@@ -145,10 +160,99 @@ enum {
 oem_usart_error_code_t oem_error_code = E_UART_NOERROR;
 sl_iec60730_crc_t oem_calculated_crc  = (sl_iec60730_crc_t) SL_IEC60730_IMC_CRC_BUFFER_INIT_VALUE;
 
-DEFINE_BUF_QUEUE(1, oem_comm_buffer_queue_rx_usart0);
-DEFINE_BUF_QUEUE(1, oem_comm_buffer_queue_tx_usart0);
-
 static sl_iec60730_test_failure_t oem_iec60730_comm_check_status_message(void);
+
+#if defined(SL_IEC60730_OEM_USE_SL_UART)
+static void oem_async_tx_complete_callback(sl_uart_handle_t *handle,
+                                           const void *data,
+                                           size_t size,
+                                           void *user_data,
+                                           bool aborted)
+{
+  (void) handle;
+  (void) data;
+  (void) size;
+  (void) user_data;
+
+  if (aborted) {
+    oem_error_code = E_UART_ERROR_HARDWARE;
+    sl_iec60730_safety_check_error_occur(SL_IEC60730_USART0_FAIL);
+    sl_iec60730_safe_state(SL_IEC60730_USART0_FAIL);
+  }
+}
+
+static void oem_async_rx_event_callback(sl_uart_handle_t *handle,
+                                        void *data,
+                                        size_t size,
+                                        void *user_data,
+                                        sl_uart_async_rx_event_t rx_event)
+{
+  (void) handle;
+  (void) data;
+  (void) size;
+  (void) user_data;
+
+  if (rx_event & SL_UART_ASYNC_RX_EVENT_ABORTED) {
+    oem_error_code = E_UART_ERROR_HARDWARE;
+    sl_iec60730_safety_check_error_occur(SL_IEC60730_USART0_FAIL);
+    sl_iec60730_safe_state(SL_IEC60730_USART0_FAIL);
+    return;
+  }
+
+  if (rx_event & SL_UART_ASYNC_RX_EVENT_BUF_RELEASED) {
+    LABEL_DEF(IEC60730_COMM_CHECK_STATUS_BKPT);
+    oem_ready_to_check_rx_message = true;
+    LABEL_DEF(IEC60730_COMM_BIST_FLAG_BKPT);
+    sl_iec60730_program_counter_check |= IEC60730_COMMS_COMPLETE;
+  }
+}
+
+static void oem_rx_err_callback(sl_uart_handle_t *handle,
+                                sl_uart_rx_err_t error,
+                                void *user_arg)
+{
+  (void) handle;
+  (void) user_arg;
+  (void) error;
+
+  oem_error_code = E_UART_ERROR_HARDWARE;
+  sl_iec60730_safety_check_error_occur(SL_IEC60730_USART0_FAIL);
+  sl_iec60730_safe_state(SL_IEC60730_USART0_FAIL);
+}
+
+static void oem_vcom_enable(void)
+{
+#ifdef HAL_VCOM_ENABLE
+#if defined(GPIO_HAS_SET_CLEAR)
+  uint32_t shift = (uint32_t) (BSP_VCOM_ENABLE_PIN & 7U) * 4U;
+  uint32_t mask = 0xFUL << shift;
+  GPIO->P_SET[BSP_VCOM_ENABLE_PORT].DOUT = 1UL << BSP_VCOM_ENABLE_PIN;
+  if (BSP_VCOM_ENABLE_PIN < 8U) {
+    GPIO->P_CLR[BSP_VCOM_ENABLE_PORT].MODEL = mask;
+    GPIO->P_SET[BSP_VCOM_ENABLE_PORT].MODEL = _GPIO_P_MODEL_MODE0_PUSHPULL << shift;
+  } else {
+    GPIO->P_CLR[BSP_VCOM_ENABLE_PORT].MODEH = mask;
+    GPIO->P_SET[BSP_VCOM_ENABLE_PORT].MODEH = _GPIO_P_MODEL_MODE0_PUSHPULL << shift;
+  }
+#else
+  GPIO_PinModeSet(BSP_VCOM_ENABLE_PORT, BSP_VCOM_ENABLE_PIN, gpioModePushPull, 1);
+#endif
+#endif
+}
+
+static void oem_queue_rx(void)
+{
+  sl_status_t status = sl_uart_async_read(OEM_UART_HANDLE,
+                                          &oem_rx_buffer,
+                                          sizeof(oem_message_buffer_t));
+  if (status != SL_STATUS_OK) {
+    oem_error_code = E_UART_ERROR_HARDWARE;
+    sl_iec60730_safety_check_error_occur(SL_IEC60730_USART0_FAIL);
+    sl_iec60730_safe_state(SL_IEC60730_USART0_FAIL);
+  }
+}
+
+#else /* UARTDRV (Gecko SDK 4.5 profile) */
 
 static void oem_rx_callback(UARTDRV_Handle_t handle,
                             Ecode_t transfer_status,
@@ -223,9 +327,21 @@ static void oem_gpio_pin_mode(uint8_t port, uint8_t pin, uint32_t mode, bool out
 #endif
 }
 #endif
+#endif /* SL_IEC60730_OEM_USE_SL_UART */
 
 void oem_comm_init(void)
 {
+#if defined(SL_IEC60730_OEM_USE_SL_UART)
+  oem_vcom_enable();
+  sl_uart_async_set_tx_complete_callback(OEM_UART_HANDLE,
+                                         oem_async_tx_complete_callback,
+                                         NULL);
+  sl_uart_async_set_rx_event_callback(OEM_UART_HANDLE,
+                                      oem_async_rx_event_callback,
+                                      NULL);
+  sl_uart_set_rx_err_callback(OEM_UART_HANDLE, oem_rx_err_callback, NULL);
+  oem_queue_rx();
+#else
 #if (_SILICON_LABS_32B_SERIES >= 3)
   UARTDRV_InitEuart_t init_com = EUSART0_INIT;
 
@@ -233,7 +349,6 @@ void oem_comm_init(void)
   init_com.txQueue = (UARTDRV_Buffer_FifoQueue_t *) &oem_comm_buffer_queue_tx_usart0;
 
   UARTDRV_InitEuart(oem_comm_handle, &init_com);
-  /* Pull-up on RX, then INPUTPULL. DOUT is set before MODE, same order as the GPIO driver. */
   oem_gpio_pin_mode((uint8_t) oem_comm_handle->rxPort,
                     oem_comm_handle->rxPin,
                     _GPIO_P_MODEL_MODE0_INPUTPULL,
@@ -243,7 +358,7 @@ void oem_comm_init(void)
                     (uint8_t) BSP_VCOM_ENABLE_PIN,
                     _GPIO_P_MODEL_MODE0_PUSHPULL,
                     true);
-#endif /* HAL_VCOM_ENABLE */
+#endif
 #else
   UARTDRV_InitUart_t init_com = USART0_INIT;
 
@@ -257,17 +372,24 @@ void oem_comm_init(void)
                   BSP_VCOM_ENABLE_PIN,
                   gpioModePushPull,
                   1);
-#endif /* HAL_VCOM_ENABLE */
+#endif
 #endif
   UARTDRV_Receive(oem_comm_handle,
                   (uint8_t *) (&oem_rx_buffer),
                   sizeof(oem_message_buffer_t),
                   oem_rx_callback);
+#endif
 }
 
 void oem_comm_deinit(void)
 {
+#if defined(SL_IEC60730_OEM_USE_SL_UART)
+  (void) sl_uart_async_abort_tx(OEM_UART_HANDLE);
+  (void) sl_uart_async_disable_rx(OEM_UART_HANDLE);
+  (void) sl_uart_deinit(OEM_UART_HANDLE);
+#else
   UARTDRV_DeInit(oem_comm_handle);
+#endif
 }
 
 void oem_comm_transmit_status_message(void)
@@ -281,19 +403,15 @@ void oem_comm_transmit_status_message(void)
   }
 }
 
-void oem_comm_send_message(uint8_t oem_message_byte)
+void oem_comm_send_message(uint8_t oem_message_byte_param)
 {
   LABEL_DEF(IEC60730_TRANSMIT_DISABLE_BKPT);
-  // Packet begins with transmitting device address
   oem_tx_buffer.device_address = IEC60730_COMM_DEVICE_ADDRESS;
-
-  // Payload in this example is one byte
-  oem_tx_buffer.message = oem_message_byte;
+  oem_tx_buffer.message = oem_message_byte_param;
 
   sl_iec60730_crc_t crc_value           = (sl_iec60730_crc_t) SL_IEC60730_IMC_CRC_BUFFER_INIT_VALUE;
   sl_iec60730_update_crc_params_t update = SL_IEC60730_IMC_CRC_BUFFER_UPDATE_DEFAULT;
 
-  // Calculate CRC using CRC generating function included in library
   if (SL_IEC60730_TEST_FAILED
       == sl_iec60730_update_crc_with_data_buffer(&update,
                                                  &crc_value,
@@ -306,32 +424,45 @@ void oem_comm_send_message(uint8_t oem_message_byte)
 
   oem_tx_buffer.crc = crc_value;
 
+#if defined(SL_IEC60730_OEM_USE_SL_UART)
+  sl_status_t status = sl_uart_async_write(OEM_UART_HANDLE,
+                                           &oem_tx_buffer,
+                                           sizeof(oem_message_buffer_t));
+  if (status != SL_STATUS_OK) {
+    oem_error_code = E_UART_ERROR_HARDWARE;
+    sl_iec60730_safety_check_error_occur(SL_IEC60730_USART0_FAIL);
+    sl_iec60730_safe_state(SL_IEC60730_USART0_FAIL);
+  }
+#else
   UARTDRV_Transmit(oem_comm_handle,
                    (uint8_t *) (&oem_tx_buffer),
                    sizeof(oem_message_buffer_t),
                    oem_tx_callback);
+#endif
 }
 
 void oem_comm_init_receive_status_message(void)
 {
   if (oem_ready_to_check_rx_message) {
     oem_ready_to_check_rx_message = false;
-    //DMADRV_StopTransfer(oem_comm_handle->rxDmaCh);
     if (oem_iec60730_comm_check_status_message() == SL_IEC60730_USART0_FAIL) {
       sl_iec60730_safety_check_error_occur(SL_IEC60730_USART0_FAIL);
       sl_iec60730_safe_state(SL_IEC60730_USART0_FAIL);
     }
+#if defined(SL_IEC60730_OEM_USE_SL_UART)
+    oem_queue_rx();
+#else
     UARTDRV_Receive(oem_comm_handle,
                     (uint8_t *) (&oem_rx_buffer),
                     sizeof(oem_message_buffer_t),
                     oem_rx_callback);
+#endif
     oem_ready_to_send_tx_message = true;
   }
 }
 
 sl_iec60730_test_failure_t oem_iec60730_comm_check_status_message(void)
 {
-  // If received and expected address do not match, enter safe state
   if (oem_rx_buffer.device_address != IEC60730_COMM_DEVICE_ADDRESS) {
     oem_error_code = E_UART_ERROR_ADDRESS;
     return SL_IEC60730_USART0_FAIL;
@@ -340,7 +471,6 @@ sl_iec60730_test_failure_t oem_iec60730_comm_check_status_message(void)
   oem_calculated_crc            = (sl_iec60730_crc_t) SL_IEC60730_IMC_CRC_BUFFER_INIT_VALUE;
   sl_iec60730_update_crc_params_t update = SL_IEC60730_IMC_CRC_BUFFER_UPDATE_DEFAULT;
 
-  // Calculate CRC using CRC generating function included in library
   if (SL_IEC60730_TEST_FAILED
       == sl_iec60730_update_crc_with_data_buffer(&update,
                                                  &oem_calculated_crc,
@@ -354,22 +484,19 @@ sl_iec60730_test_failure_t oem_iec60730_comm_check_status_message(void)
 #ifdef UART_CRC_CHECK
   sl_iec60730_crc_t received_crc = oem_rx_buffer.crc;
 
-  // If CRCs don't match, enter safe state
   if (oem_calculated_crc != received_crc) {
     oem_error_code = E_UART_ERROR_RECEIVED_CRC;
     return SL_IEC60730_USART0_FAIL;
   }
-#endif // UART_CRC_CHECK
+#endif
 
 #ifdef UART_PAYLOAD_CHECK
-  // Also check payload to make sure that 'status' message is what is expected
   if (oem_rx_buffer.message != oem_message_byte) {
     oem_error_code = E_UART_ERROR_PAYLOAD;
     return SL_IEC60730_USART0_FAIL;
   }
-#endif // UART_PAYLOAD_CHECK
+#endif
 
-  // For the purposes of this example, the status message is an incrementing value
   oem_message_byte = oem_message_byte + 1;
 
   return SL_IEC60730_NO_FAILURE;
@@ -378,9 +505,13 @@ sl_iec60730_test_failure_t oem_iec60730_comm_check_status_message(void)
 void oem_comm_log(const uint8_t *str)
 {
   if (str != NULL) {
+#if defined(SL_IEC60730_OEM_USE_SL_UART)
+    (void) sl_uart_async_write(OEM_UART_HANDLE, str, strlen((const char *) str));
+#else
     UARTDRV_Transmit(oem_comm_handle,
                      (uint8_t *) str,
                      strlen((char *) str),
                      oem_tx_callback);
+#endif
   }
 }

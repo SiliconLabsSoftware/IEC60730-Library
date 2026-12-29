@@ -61,7 +61,8 @@ Coding convention
 - Package / SDK Extension version: **2.5.0** (`iec60730.slce`). Runtime library version remains **2.0.1**.
 - Align with **Simplicity SDK 2026.12.0** (`recipe.toml`, extension and sample `.slcp` pins).
 - Default SDK profile: `ssdk_2026_12`.
-- Document Simplicity SDK 2026.12.0 platform notes relevant to this package (UARTDRV deprecated → prefer `sl_uart`; Mbed TLS 4.x / PSA for crypto users). Demo UARTDRV builds may define `SL_SUPPRESS_DEPRECATION_WARNINGS_SDK_2026_12` during migration.
+- Document Simplicity SDK 2026.12.0 platform notes (UARTDRV → `sl_uart`; Mbed TLS 4.x / PSA for crypto users).
+- Sample demos on SSDK 2026.12.0 use **`sl_uart` async** OEM UART (`SL_IEC60730_OEM_USE_SL_UART`); Gecko SDK 4.5 profile retains UARTDRV.
 - Toolchain: GNU Arm Embedded Toolchain **14.2** (`recipe.toml`).
 
 ----------------

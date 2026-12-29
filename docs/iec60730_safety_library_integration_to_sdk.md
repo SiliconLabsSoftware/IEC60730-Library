@@ -118,7 +118,7 @@ Simplicity SDK **2026.12.0** includes platform changes that matter when integrat
 
 | Topic | Impact on IEC60730 package |
 | --- | --- |
-| UARTDRV deprecated → prefer `sl_uart` | Core library does **not** use UARTDRV. Sample demos still use UARTDRV and define `SL_SUPPRESS_DEPRECATION_WARNINGS_SDK_2026_12` until migrated. Plan OEM migration before UARTDRV removal (target Dec 2027). |
+| UARTDRV deprecated → prefer `sl_uart` | Core library does **not** use UARTDRV. SSDK 2026.12 sample demos use **`sl_uart` async** (`uart_usart` / `uart_eusart` + `uart_async`, `SL_IEC60730_OEM_USE_SL_UART`). Gecko SDK 4.5 demos keep UARTDRV. |
 | Mbed TLS 4.x / PSA Crypto | Core library does **not** call legacy `mbedtls_*` crypto APIs. Apps that add crypto must follow the Silicon Labs Mbed TLS 4 migration guide. |
 | WDOG / EMU / device HAL updates | IEC60730 watchdog and reset-cause code uses register-level access compatible with Series 1/2/3; rebuild against 2026.12.0 headers after `make bootstrap`. |
 | New `sl_uart`, I3C, `sl_diag`, power-manager EM4 header split | Optional for OEM apps; not required by the Class B library core. |
@@ -473,5 +473,5 @@ Implement `sl_iec60730_safe_state` to handle detected faults. See `oem_iec60730_
 | 2.2.0 | Sep 2026 | SDK Extension packaging release (library runtime version remains 2.0.0). Support for EFR32BG21 and EFR32BG24 devices. Added dual SDK support for Gecko SDK (GSDK) 4.5.0 and Simplicity SDK (SSDK) 2026.6.0. Added SDK profile switching, unit test, and integration test support. Documented that SLT provides Simplicity SDK 2026.6.0 clone/setup, while GSDK 4.5.0 is maintained on GitHub and resolved separately. |
 | 2.3.0 | Oct 2026 | Update the documentation to reflect the extension configuration changes that add support for the EFR32MG26 device family and Simplicity SDK 2026.6.0. |
 | 2.4.0 | Dec 2026 | Align extension packaging with Simplicity SDK 2026.6.2; Series 3 / MG26 test coverage updates. Runtime library remains 2.0.1. |
-| 2.5.0 | Dec 2026 | Align extension packaging and samples with Simplicity SDK 2026.12.0. Default profile `ssdk_2026_12`. Document UARTDRV → `sl_uart` deprecation and related platform notes. Toolchain pin GCC 14.2. Runtime library remains 2.0.1. |
+| 2.5.0 | Dec 2026 | Align extension packaging and samples with Simplicity SDK 2026.12.0. Default profile `ssdk_2026_12`. Migrate SSDK demos from UARTDRV to `sl_uart` async (`SL_IEC60730_OEM_USE_SL_UART`). Toolchain pin GCC 14.2. Runtime library remains 2.0.1. |
 

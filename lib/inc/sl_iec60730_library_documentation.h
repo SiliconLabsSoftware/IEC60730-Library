@@ -245,8 +245,8 @@
  * @note Simplicity SDK 2026.12.0 deprecates UARTDRV in favor of the new
  * `sl_uart` driver and upgrades Mbed TLS to 4.x (PSA Crypto). The IEC60730
  * core library does not call UARTDRV or legacy Mbed TLS crypto APIs. Sample
- * demos that still use UARTDRV may define
- * `SL_SUPPRESS_DEPRECATION_WARNINGS_SDK_2026_12` until migrated to `sl_uart`.
+ * demos on SSDK 2026.12.0 use `sl_uart` async (`SL_IEC60730_OEM_USE_SL_UART`);
+ * the Gecko SDK 4.5 profile retains UARTDRV.
  *
  * @note If you want this extension to match a different Simplicity SDK Suite version, update the sdk field in the `iec60730.slce` file.
  * For example, you want to use simplicity sdk version:
