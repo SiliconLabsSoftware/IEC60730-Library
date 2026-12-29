@@ -25,12 +25,15 @@ extern "C" {
 #endif /* __cplusplus */
 
 // OEM specific header file
+#include "em_device.h"
+#if (_SILICON_LABS_32B_SERIES < 3)
 #include "em_core.h"
 #include "em_wdog.h"
-#include "em_gpcrc.h"
 #include "em_cmu.h"
 #include "em_timer.h"
 #include "em_letimer.h"
+#endif
+#include "sl_iec60730_platform.h"
 #include "oem_iec60730_init_device.h"
 #include "oem_iec60730_comm.h"
 #include "oem_iec60730_timer.h"

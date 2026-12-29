@@ -13,11 +13,11 @@ description: >
 author: Silicon Laboratories, Inc.
 
 sdk_extension:
-  - {id: iec60730, version: 2.3.0, vendor: silabs}
+  - {id: iec60730, version: 2.4.0, vendor: silabs}
 
 sdk:
   id: simplicity_sdk
-  version: 2026.6.0
+  version: 2026.6.2
 
 component:
   - from: iec60730
@@ -30,12 +30,37 @@ component:
 
   - id: device_init
 
+  # Series 1 has no Clock Manager init HAL. Series 2/3 use it for LF/LFRCO.
+  - id: clock_manager
+    condition:
+      - device_series_2
+  - id: clock_manager
+    condition:
+      - device_series_3
+
   - id: device_init_hfrco
+    condition:
+      - device_series_1
+  - id: device_init_hfrco
+    condition:
+      - device_series_2
   - id: uartdrv_core
 
   - id: iostream_usart
     instance:
       - vcom
+    condition:
+      - device_series_1
+  - id: iostream_usart
+    instance:
+      - vcom
+    condition:
+      - device_series_2
+  - id: iostream_eusart
+    instance:
+      - vcom
+    condition:
+      - device_series_3
 
   - id: udelay
 
@@ -107,11 +132,41 @@ configuration:
      - device_series_2
   - name: SL_IOSTREAM_USART_VCOM_CONVERT_BY_DEFAULT_LF_TO_CRLF
     value: 1
+    condition:
+      - device_series_1
+  - name: SL_IOSTREAM_USART_VCOM_CONVERT_BY_DEFAULT_LF_TO_CRLF
+    value: 1
+    condition:
+      - device_series_2
   - name: SL_IOSTREAM_USART_VCOM_RX_BUFFER_SIZE
     value: 80
+    condition:
+      - device_series_1
+  - name: SL_IOSTREAM_USART_VCOM_RX_BUFFER_SIZE
+    value: 80
+    condition:
+      - device_series_2
   # CTS/RTS blocks USART_Tx when VCOM/board controller is not driven (COS stub).
   - name: SL_IOSTREAM_USART_VCOM_FLOW_CONTROL_TYPE
     value: usartHwFlowControlNone
+    condition:
+      - device_series_1
+  - name: SL_IOSTREAM_USART_VCOM_FLOW_CONTROL_TYPE
+    value: usartHwFlowControlNone
+    condition:
+      - device_series_2
+  - name: SL_IOSTREAM_EUSART_VCOM_CONVERT_BY_DEFAULT_LF_TO_CRLF
+    value: 1
+    condition:
+      - device_series_3
+  - name: SL_IOSTREAM_EUSART_VCOM_RX_BUFFER_SIZE
+    value: 80
+    condition:
+      - device_series_3
+  - name: SL_IOSTREAM_EUSART_VCOM_FLOW_CONTROL_TYPE
+    value: SL_IOSTREAM_EUSART_UART_FLOW_CTRL_NONE
+    condition:
+      - device_series_3
   - name: SL_IEC60730_IRQ_STATUS_ENABLE
     value: 1
   - name: SL_IEC60730_SAVE_STAGE_ENABLE
@@ -121,14 +176,30 @@ configuration:
   # Prefer LFRCO for LF / WDOG (no device_init_lfxo with clock_manager).
   - name: SL_CLOCK_MANAGER_DEFAULT_LF_CLOCK_SOURCE
     value: SL_CLOCK_MANAGER_DEFAULT_LF_CLOCK_SOURCE_LFRCO
+    condition:
+      - device_series_2
+  - name: SL_CLOCK_MANAGER_DEFAULT_LF_CLOCK_SOURCE
+    value: SL_CLOCK_MANAGER_DEFAULT_LF_CLOCK_SOURCE_LFRCO
+    condition:
+      - device_series_3
   - name: SL_CLOCK_MANAGER_WDOG0CLK_SOURCE
     value: CMU_WDOG0CLKCTRL_CLKSEL_LFRCO
+    condition:
+      - device_series_2
+  - name: SL_CLOCK_MANAGER_WDOG0CLK_SOURCE
+    value: CMU_WDOG0CLKCTRL_CLKSEL_LFRCO
+    condition:
+      - device_series_3
   - name: SL_CLOCK_MANAGER_WDOG1CLK_SOURCE
     value: CMU_WDOG1CLKCTRL_CLKSEL_LFRCO
+    condition:
+      - device_series_2
 
 define:
   - name: HAL_CONFIG_HEADER
     value: "\"oem_hal_config_board.h\""
+  # Compiler define for TrustZone Secure (template_contribution alone does not emit this).
+  - name: SL_TRUSTZONE_SECURE
 
 include:
   - path: ./

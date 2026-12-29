@@ -1,8 +1,8 @@
 
 [dependency]
   commander = "~"
-  simplicity-sdk = [{ version = "2026.6.0" }]
+  simplicity-sdk = [{ version = "2026.6.2" }]
   slc-cli = [{ version = "6.0.23" }]
   ninja = "~"
   cmake = "~"
-  gcc-arm-none-eabi = "~"
+  gcc-arm-none-eabi = "14.2.rel1"

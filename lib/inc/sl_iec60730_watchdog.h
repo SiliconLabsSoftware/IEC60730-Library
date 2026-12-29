@@ -25,8 +25,10 @@ extern "C" {
 #endif /* __cplusplus */
 
 #include <stdint.h>
-#include "em_wdog.h"
 #include "sl_iec60730.h"
+#if (_SILICON_LABS_32B_SERIES < 3)
+#include "em_wdog.h"
+#endif
 
 /**************************************************************************/ /**
  * @addtogroup efr32_iec60730
@@ -175,7 +177,7 @@ typedef enum {
 
 #else // DOXYGEN
 #ifndef  SL_IEC60730_WDOG_INST
-#if (_SILICON_LABS_32B_SERIES == 2)
+#if (_SILICON_LABS_32B_SERIES >= 2)
 #if ((defined SL_IEC60730_NON_SECURE_ENABLE) && (!defined(SL_TRUSTZONE_SECURE)))
 #define  SL_IEC60730_WDOG_INST(n) WDOG##n##_NS
 #else
@@ -183,7 +185,7 @@ typedef enum {
 #endif
 #else // Series 1 devices
 #define  SL_IEC60730_WDOG_INST(n) WDOG##n
-#endif //(_SILICON_LABS_32B_SERIES == 2)
+#endif //(_SILICON_LABS_32B_SERIES >= 2)
 #endif
 
 #if (_SILICON_LABS_32B_SERIES < 2)
@@ -204,7 +206,7 @@ typedef enum {
 #else
 #define SL_IEC60730_RSTCAUSES_CLEAR()  unit_test_iec60730_watchdog_mock_rstcause_clear()
 #endif // UNIT_TEST_IEC60730_WATCHDOG_ENABLE
-#else // Series 2 devices
+#else // Series 2 and Series 3 devices (EMU + WDOG)
 #ifndef SL_IEC60730_RST
 #if ((defined SL_IEC60730_NON_SECURE_ENABLE) && (!defined(SL_TRUSTZONE_SECURE)))
 #define SL_IEC60730_RST EMU_NS
@@ -284,13 +286,13 @@ typedef enum {
 #define SL_IEC60730_RST_WDOGS (SL_IEC60730_RST_WDOG0 || SL_IEC60730_RST_WDOG1)
 
 #ifndef SL_IEC60730_BURAM
-#if (_SILICON_LABS_32B_SERIES == 2)
+#if (_SILICON_LABS_32B_SERIES >= 2)
 #if ((defined SL_IEC60730_NON_SECURE_ENABLE) && (!defined(SL_TRUSTZONE_SECURE)))
 #define SL_IEC60730_BURAM BURAM_NS
 #else
 #define SL_IEC60730_BURAM BURAM
 #endif
-#endif // (_SILICON_LABS_32B_SERIES == 2)
+#endif // (_SILICON_LABS_32B_SERIES >= 2)
 #endif
 
 /// index buram to store the value

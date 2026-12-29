@@ -9,7 +9,7 @@
 #    - PATH            : prepended with SLT-managed tools
 #
 #  SDK profiles:
-#    - ssdk_2026_6 : Simplicity SDK (SimSDK) 2026.6.0 from SLT (`slt where simplicity-sdk`)
+#    - ssdk_2026_6 : Simplicity SDK (SimSDK) 2026.6.2 from SLT (`slt where simplicity-sdk`)
 #    - gecko_4_5   : Gecko SDK 4.5.0 maintained on GitHub; resolved via script/set_gsdk.sh
 #
 #  Required: slc-cli, java21, gcc-arm-none-eabi, commander, ninja, cmake

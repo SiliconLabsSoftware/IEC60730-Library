@@ -150,6 +150,21 @@ function(generate_integration_test relative_dir target_name)
                                                       ${DEFINE_IAR_TESTING})
   if(TEST_SECURE_PERIPHERALS_ENABLE AND (${target_name} STREQUAL "integration_test_iec60730_variable_memory"))
 	  target_link_libraries(${INTEGRATION_TEST_NAME} PUBLIC slc_lib_iec60730_vmc_support)
+    get_target_property(
+        VMC_BUILD_DIR
+        slc_lib_iec60730_vmc_support
+        BINARY_DIR
+    )
+    add_custom_command(
+        TARGET ${INTEGRATION_TEST_NAME}
+        POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy
+                "${VMC_BUILD_DIR}/lib_iec60730_vmc_support.map"
+                "${LINKER_PATH}"
+        COMMENT "Prepare map file for integration test"
+        VERBATIM
+    )
+    
   else()
     target_link_libraries(${INTEGRATION_TEST_NAME} PUBLIC slc_lib_iec60730)
   endif()

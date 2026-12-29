@@ -27,10 +27,10 @@ See [release_note.md](./release_note.md).
 
 | Artifact | Version | Where |
 | --- | --- | --- |
-| SDK Extension (package) | **2.3.0** | `iec60730.slce` |
+| SDK Extension (package) | **2.4.0** | `iec60730.slce` |
 | Runtime library | **2.0.1** | `IE60730_LIBRARY_VERSION` / `SL_IEC60730_LIBRARY_VERSION` in `lib/inc/sl_iec60730.h` |
 
-This release updates the **SDK Extension** to 2.3.0 (MG26, SimSDK2026.6.0, tests). The library API/runtime version at **2.0.1**.
+This release updates the **SDK Extension** to 2.4.0 (MG26, SimSDK2026.6.2, tests). The library API/runtime version at **2.0.1**.
 
 ## IEC60730 certificate
 
@@ -57,14 +57,14 @@ See [coding_convention_tool.md](./coding_convention_tool.md).
 
 ## SDK support
 
-The IEC60730 Library SDK Extension **v2.3.0** supports:
+The IEC60730 Library SDK Extension **v2.4.0** supports:
 
 | SDK | Version | How it is obtained |
 | --- | --- | --- |
-| Simplicity SDK (SSDK / SimSDK) | 2026.6.0 | Clone/setup through **SLT** via `recipe.toml` / `make bootstrap` |
+| Simplicity SDK (SSDK / SimSDK) | 2026.6.2 | Clone/setup through **SLT** via `recipe.toml` / `make bootstrap` |
 
 > [!NOTE]
-> **SLT supports Simplicity SDK (SimSDK) 2026.6.0** clone/setup.
+> **SLT supports Simplicity SDK (SimSDK) 2026.6.2** clone/setup.
 
 Recommended order: `bootstrap` / `source script/set_env.sh` → `build-*`.
 

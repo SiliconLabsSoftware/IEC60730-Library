@@ -21,9 +21,9 @@
 
 uint8_t wdog_restart_enable        = 1;
 volatile uint32_t wdog_por_wait    = 0;
-#if (_SILICON_LABS_32B_SERIES == 2)
+#if (_SILICON_LABS_32B_SERIES >= 2)
 uint32_t buram_addr;
-#endif // (_SILICON_LABS_32B_SERIES == 2)
+#endif // (_SILICON_LABS_32B_SERIES >= 2)
 uint32_t rst_addr  = (uint32_t)SL_IEC60730_RST;
 uint32_t rstcauses_register;
 uint32_t rstcauses_clear;
@@ -51,7 +51,7 @@ void integration_test_run_init(void)
 #if (_SILICON_LABS_32B_SERIES < 2)
   offset_rst_cmd = offsetof(RMU_TypeDef, CMD);
   rstcauses_clear = _RMU_CMD_RCCLR_MASK;
-#else // Series 2 devices
+#else // Series 2 and Series 3 devices
   offset_rst_cmd = offsetof(EMU_TypeDef, CMD);
   rstcauses_clear = _EMU_CMD_RSTCAUSECLR_MASK;
   buram_addr = (uint32_t)BURAM;

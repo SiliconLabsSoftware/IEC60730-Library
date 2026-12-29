@@ -19,6 +19,7 @@ include:
       - path: sl_iec60730_invariable_memory.h
       - path: sl_iec60730_irq.h
       - path: sl_iec60730_library_documentation.h
+      - path: sl_iec60730_platform.h
       - path: sl_iec60730_program_counter.h
       - path: sl_iec60730_system_clock.h
       - path: sl_iec60730_variable_memory.h

@@ -19,6 +19,109 @@
 
 #include "oem_iec60730.h"
 
+#if (_SILICON_LABS_32B_SERIES >= 3)
+
+static void oem_clock_config(void);
+static void oem_nvic_init(void);
+
+/* Same fields as WDOG_INIT_DEFAULT: period 256k, every other CFG bit clear, then enable. */
+static void oem_wdog_init_default(WDOG_TypeDef *wdog)
+{
+#if defined(WDOG_HAS_SET_CLEAR)
+  wdog->EN_CLR = WDOG_EN_EN;
+#else
+  wdog->EN &= ~WDOG_EN_EN;
+#endif
+#if defined(WDOG_EN_DISABLING)
+  while ((wdog->EN & WDOG_EN_DISABLING) != 0U) {
+  }
+#endif
+  wdog->CFG = WDOG_CFG_PERSEL_SEL8;
+#if defined(WDOG_HAS_SET_CLEAR)
+  wdog->EN_SET = WDOG_EN_EN;
+#else
+  wdog->EN |= WDOG_EN_EN;
+#endif
+}
+
+void oem_system_config(void)
+{
+  oem_clock_config();
+  oem_nvic_init();
+  oem_timers_init();
+#ifndef IEC60730_DISABLE_COMM
+  oem_comm_init();
+#endif
+#if (defined(WDOG0) && (SL_IEC60730_WDOG0_ENABLE == 1))
+  oem_wdog_init_default(SL_IEC60730_WDOG_INST(0));
+#endif
+#if (defined(WDOG1) && (SL_IEC60730_WDOG1_ENABLE == 1))
+  oem_wdog_init_default(SL_IEC60730_WDOG_INST(1));
+#endif
+
+  CORE_ATOMIC_IRQ_ENABLE();
+}
+
+void oem_clock_config(void)
+{
+#if defined(CMU_EM01GRPACLKCTRL_CLKSEL_FSRCO)
+  CMU->EM01GRPACLKCTRL = CMU_EM01GRPACLKCTRL_CLKSEL_FSRCO;
+#endif
+#if defined(CMU_EM23GRPACLKCTRL_CLKSEL_LFRCO)
+  CMU->EM23GRPACLKCTRL = CMU_EM23GRPACLKCTRL_CLKSEL_LFRCO;
+#endif
+#if defined(CMU_WDOG0CLKCTRL_CLKSEL_LFRCO)
+  CMU->WDOG0CLKCTRL = CMU_WDOG0CLKCTRL_CLKSEL_LFRCO;
+#endif
+
+#if defined(CMU_HAS_SET_CLEAR)
+  CMU->CLKEN0_SET = CMU_CLKEN0_TIMER0
+                    | CMU_CLKEN0_LETIMER0
+#if defined(CMU_CLKEN0_GPCRC0)
+                    | CMU_CLKEN0_GPCRC0
+#elif defined(CMU_CLKEN0_GPCRC)
+                    | CMU_CLKEN0_GPCRC
+#endif
+                    | CMU_CLKEN0_BURAM;
+#if (defined(WDOG0) && (SL_IEC60730_WDOG0_ENABLE == 1))
+  CMU->CLKEN0_SET = CMU_CLKEN0_WDOG0;
+#endif
+#if (defined(WDOG1) && (SL_IEC60730_WDOG1_ENABLE == 1))
+  CMU->CLKEN1_SET = CMU_CLKEN1_WDOG1;
+#endif
+#else
+  CMU->CLKEN0 |= CMU_CLKEN0_TIMER0
+                 | CMU_CLKEN0_LETIMER0
+#if defined(CMU_CLKEN0_GPCRC0)
+                 | CMU_CLKEN0_GPCRC0
+#elif defined(CMU_CLKEN0_GPCRC)
+                 | CMU_CLKEN0_GPCRC
+#endif
+                 | CMU_CLKEN0_BURAM;
+#if (defined(WDOG0) && (SL_IEC60730_WDOG0_ENABLE == 1))
+  CMU->CLKEN0 |= CMU_CLKEN0_WDOG0;
+#endif
+#if (defined(WDOG1) && (SL_IEC60730_WDOG1_ENABLE == 1))
+  CMU->CLKEN1 |= CMU_CLKEN1_WDOG1;
+#endif
+#endif
+}
+
+void oem_nvic_init(void)
+{
+  /* One Group Priority */
+  NVIC_SetPriorityGrouping(7);
+  /* Timer 0 */
+  NVIC_SetPriority(TIMER0_IRQn, 1);
+  NVIC_EnableIRQ(TIMER0_IRQn);
+
+  /* LETIMER 0 */
+  NVIC_SetPriority(LETIMER0_IRQn, 1);
+  NVIC_EnableIRQ(LETIMER0_IRQn);
+}
+
+#else /* Series 1 / 2 */
+
 // Wdg config
 const WDOG_Init_TypeDef oem_wdog0_init  = WDOG_INIT_DEFAULT;
 const WDOG_Init_TypeDef oem_wdog1_init = WDOG_INIT_DEFAULT;
@@ -131,3 +234,5 @@ void oem_nvic_init(void)
   NVIC_SetPriority(LETIMER0_IRQn, 1);
   NVIC_EnableIRQ(LETIMER0_IRQn);
 }
+
+#endif /* Series 1 / 2 */

@@ -60,8 +60,11 @@ class JLinkDll:
     #     self.logger = logging.getLogger()
 
     def abort(self, errMsg):
-        self.logger.error(errMsg)
-        self._dll.JLINKARM_Close()
+        logging.error(errMsg)
+        try:
+            self._dll.JLINKARM_Close()
+        except Exception:
+            pass
         self._initialize_mcu_properties()
 
     def execute_command(self, command_string):
@@ -315,7 +318,11 @@ class JLinkDll:
         return (result > 0)
 
     def run_to_breakpoint(self, timeout):
+        """Step off the current instruction, run, and wait until halted.
 
+        Raises:
+          JLinkException: if the core is still running after ``timeout`` seconds.
+        """
         self._dll.JLINKARM_Step()
         self._dll.JLINKARM_Go()
         isHalted = False
@@ -324,10 +331,21 @@ class JLinkDll:
                 (time.perf_counter() - startTime) < timeout:
             isHalted = self.halted()
 
+        if not isHalted:
+            try:
+                self.halt()
+            except Exception:
+                pass
+            try:
+                pc_halt = self.register_read("R15 (PC)")
+                pc_msg = hex(pc_halt)
+            except Exception:
+                pc_msg = "<unavailable>"
+            raise errors.JLinkException(
+                "Timeout waiting for breakpoint (%.3fs), pc=%s" % (timeout, pc_msg))
+
         pc_halt = self.register_read("R15 (PC)")
-
         logging.debug("Halted at: " + hex(pc_halt))
-
         return pc_halt
 
     def go_ex(self):

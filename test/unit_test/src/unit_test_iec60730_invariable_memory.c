@@ -18,9 +18,10 @@
  ******************************************************************************/
 
 #include <string.h>
-#include "em_core.h"
-#include "em_gpcrc.h"
+#include "sl_iec60730_platform.h"
+#if (_SILICON_LABS_32B_SERIES < 3)
 #include "em_cmu.h"
+#endif
 #include "unit_test_common.h"
 #include "unit_test_iec60730_invariable_memory.h"
 
@@ -72,7 +73,23 @@ sl_iec60730_test_result_t unit_test_mock_check_integrity(void)
 
 void set_up_test_vmc_post_and_bist(void)
 {
+#if (_SILICON_LABS_32B_SERIES >= 3)
+#if defined(CMU_HAS_SET_CLEAR)
+#if defined(CMU_CLKEN0_GPCRC0)
+  CMU->CLKEN0_SET = CMU_CLKEN0_GPCRC0;
+#elif defined(CMU_CLKEN0_GPCRC)
+  CMU->CLKEN0_SET = CMU_CLKEN0_GPCRC;
+#endif
+#else
+#if defined(CMU_CLKEN0_GPCRC0)
+  CMU->CLKEN0 |= CMU_CLKEN0_GPCRC0;
+#elif defined(CMU_CLKEN0_GPCRC)
+  CMU->CLKEN0 |= CMU_CLKEN0_GPCRC;
+#endif
+#endif
+#else
   CMU_ClockEnable(cmuClock_GPCRC, true);
+#endif
   unit_test_imc.gpcrc = SL_IEC60730_DEFAULT_GPRC;
   unit_test_imc_test.region = unit_test_imc_region_test;
   unit_test_imc_test.number_of_test_regions = 1;

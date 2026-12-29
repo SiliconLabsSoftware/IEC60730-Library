@@ -22,6 +22,31 @@
 #include "oem_iec60730.h"
 #include HAL_CONFIG_HEADER
 
+#if (_SILICON_LABS_32B_SERIES >= 3)
+#define EUSART0_INIT                                                   \
+  {                                                                    \
+    HAL_EUSART_PERIPHERAL,       /* EUSART port              */        \
+    false,                       /* useLowFrequencyMode      */        \
+    HAL_USART0_BAUD_RATE,        /* Baud rate                */        \
+    BSP_USART0_TX_PORT,          /* TX port number           */        \
+    BSP_USART0_RX_PORT,          /* RX port number           */        \
+    BSP_USART0_TX_PIN,           /* TX pin number            */        \
+    BSP_USART0_RX_PIN,           /* RX pin number            */        \
+    HAL_EUSART_PERIPHERAL_NO,    /* UART instance number     */        \
+    SL_HAL_EUSART_STOP_BITS_1,   /* Stop bits                */        \
+    SL_HAL_EUSART_NO_PARITY,     /* Parity                   */        \
+    SL_HAL_EUSART_OVS_16,        /* Oversampling mode        */        \
+    SL_HAL_EUSART_MAJORITY_VOTE_ENABLE, /* Majority vote     */        \
+    (UARTDRV_FlowControlType_t)                                        \
+    HAL_USART0_FLOW_CONTROL,     /* Flow control             */        \
+    BSP_USART0_CTS_PORT,         /* CTS port number          */        \
+    BSP_USART0_CTS_PIN,          /* CTS pin number           */        \
+    BSP_USART0_RTS_PORT,         /* RTS port number          */        \
+    BSP_USART0_RTS_PIN,          /* RTS pin number           */        \
+    NULL,                        /* RX operation queue       */        \
+    NULL,                        /* TX operation queue       */        \
+  }
+#else
 #if defined(_USART_ROUTELOC0_MASK)
 #define USART0_INIT                                                    \
   {                                                                    \
@@ -95,6 +120,7 @@
     NULL                           /* TX operation queue           */  \
   }
 #endif //defined( _USART_ROUTELOC0_MASK )
+#endif /* Series 1 / 2 USART init */
 
 //#define TOOL_LOOPBACK
 
@@ -164,8 +190,61 @@ static void oem_tx_callback(UARTDRV_Handle_t handle,
   }
 }
 
+#if (_SILICON_LABS_32B_SERIES >= 3)
+static void oem_gpio_pin_mode(uint8_t port, uint8_t pin, uint32_t mode, bool output_high)
+{
+  uint32_t shift = (uint32_t) (pin & 7U) * 4U;
+  uint32_t mask = 0xFUL << shift;
+
+#if defined(GPIO_HAS_SET_CLEAR)
+  if (output_high) {
+    GPIO->P_SET[port].DOUT = 1UL << pin;
+  } else {
+    GPIO->P_CLR[port].DOUT = 1UL << pin;
+  }
+  if (pin < 8U) {
+    GPIO->P_CLR[port].MODEL = mask;
+    GPIO->P_SET[port].MODEL = mode << shift;
+  } else {
+    GPIO->P_CLR[port].MODEH = mask;
+    GPIO->P_SET[port].MODEH = mode << shift;
+  }
+#else
+  if (output_high) {
+    GPIO->P[port].DOUT |= (1UL << pin);
+  } else {
+    GPIO->P[port].DOUT &= ~(1UL << pin);
+  }
+  if (pin < 8U) {
+    GPIO->P[port].MODEL = (GPIO->P[port].MODEL & ~mask) | (mode << shift);
+  } else {
+    GPIO->P[port].MODEH = (GPIO->P[port].MODEH & ~mask) | (mode << shift);
+  }
+#endif
+}
+#endif
+
 void oem_comm_init(void)
 {
+#if (_SILICON_LABS_32B_SERIES >= 3)
+  UARTDRV_InitEuart_t init_com = EUSART0_INIT;
+
+  init_com.rxQueue = (UARTDRV_Buffer_FifoQueue_t *) &oem_comm_buffer_queue_rx_usart0;
+  init_com.txQueue = (UARTDRV_Buffer_FifoQueue_t *) &oem_comm_buffer_queue_tx_usart0;
+
+  UARTDRV_InitEuart(oem_comm_handle, &init_com);
+  /* Pull-up on RX, then INPUTPULL. DOUT is set before MODE, same order as the GPIO driver. */
+  oem_gpio_pin_mode((uint8_t) oem_comm_handle->rxPort,
+                    oem_comm_handle->rxPin,
+                    _GPIO_P_MODEL_MODE0_INPUTPULL,
+                    true);
+#ifdef HAL_VCOM_ENABLE
+  oem_gpio_pin_mode((uint8_t) BSP_VCOM_ENABLE_PORT,
+                    (uint8_t) BSP_VCOM_ENABLE_PIN,
+                    _GPIO_P_MODEL_MODE0_PUSHPULL,
+                    true);
+#endif /* HAL_VCOM_ENABLE */
+#else
   UARTDRV_InitUart_t init_com = USART0_INIT;
 
   init_com.rxQueue = (UARTDRV_Buffer_FifoQueue_t *) &oem_comm_buffer_queue_rx_usart0;
@@ -179,6 +258,7 @@ void oem_comm_init(void)
                   gpioModePushPull,
                   1);
 #endif /* HAL_VCOM_ENABLE */
+#endif
   UARTDRV_Receive(oem_comm_handle,
                   (uint8_t *) (&oem_rx_buffer),
                   sizeof(oem_message_buffer_t),

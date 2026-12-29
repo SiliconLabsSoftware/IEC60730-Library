@@ -26,7 +26,11 @@ __WEAK void sl_iec60730_irq_check(void)
 /* 10ms timer interrupt handler */
 void TIMER0_IRQHandler(void)
 {
+#if (_SILICON_LABS_32B_SERIES >= 3)
+  TIMER_10MS->IF_CLR = TIMER_IF_OF;
+#else
   TIMER_IntClear(TIMER_10MS, TIMER_IF_OF);
+#endif
   // Increase clock tick counter
   sl_iec60730_sys_clock_count_tick();
 }
@@ -34,7 +38,11 @@ void TIMER0_IRQHandler(void)
 /* 100ms timer interrupt handler */
 void LETIMER0_IRQHandler(void)
 {
+#if (_SILICON_LABS_32B_SERIES >= 3)
+  TIMER_100MS->IF_CLR = LETIMER_IF_UF;
+#else
   LETIMER_IntClear(TIMER_100MS, LETIMER_IF_UF);
+#endif
   sl_iec60730_test_clock_tick();
 }
 

@@ -51,7 +51,7 @@ const sl_iec60730_watchdog_t  SL_IEC60730_WDOG_INST_ARR[SL_IEC60730_WDOGINST_NUM
   { .SL_WDOG = SL_IEC60730_WDOG_INST(0), .rst = EMU_RSTCAUSE_WDOG0 },
 #endif //(SL_IEC60730_WDOG0_ENABLE == 1)
 #if (SL_IEC60730_WDOG1_ENABLE == 1)
-  { .SL_WDOG = SL_IEC60730_WDOG_INST(1), .rst = EMU_RSTCAUSE_WDOG0 },
+  { .SL_WDOG = SL_IEC60730_WDOG_INST(1), .rst = EMU_RSTCAUSE_WDOG1 },
 #endif //(SL_IEC60730_WDOG1_ENABLE == 1)
 };
 #endif
@@ -92,28 +92,22 @@ static void sli_iec60730_set_watchdog_timout_min(const sl_iec60730_watchdog_t* i
 #ifdef WDOG_HAS_SET_CLEAR
   do {
     iec60730_wachdog->SL_WDOG->EN_CLR = WDOG_EN_EN;
-#if defined(_SILICON_LABS_32B_SERIES_2_CONFIG_1)    \
-    || defined(_SILICON_LABS_32B_SERIES_2_CONFIG_3) \
-    || defined(_SILICON_LABS_32B_SERIES_2_CONFIG_4) \
-    || defined(_SILICON_LABS_32B_SERIES_2_CONFIG_6)
+#if defined(WDOG_EN_DISABLING)
     while ((iec60730_wachdog->SL_WDOG->EN & WDOG_EN_DISABLING) != 0U) {
       // wait disabling watchdog
     }
-#endif // _SILICON_LABS_32B_SERIES_2_CONFIG_3 || _SILICON_LABS_32B_SERIES_2_CONFIG_4
+#endif
     iec60730_wachdog->SL_WDOG->CFG_CLR = _WDOG_CFG_PERSEL_MASK;
     iec60730_wachdog->SL_WDOG->EN_SET  = WDOG_EN_EN;
   } while (0);
 #else
   do {
     iec60730_wachdog->SL_WDOG->EN &= ~_WDOG_EN_MASK;
-#if defined(_SILICON_LABS_32B_SERIES_2_CONFIG_1)    \
-    || defined(_SILICON_LABS_32B_SERIES_2_CONFIG_3) \
-    || defined(_SILICON_LABS_32B_SERIES_2_CONFIG_4) \
-    || defined(_SILICON_LABS_32B_SERIES_2_CONFIG_6)
+#if defined(WDOG_EN_DISABLING)
     while ((iec60730_wachdog->SL_WDOG->EN & WDOG_EN_DISABLING) != 0U) {
       // wait disabling watchdog
     }
-#endif // _SILICON_LABS_32B_SERIES_2_CONFIG_3 || _SILICON_LABS_32B_SERIES_2_CONFIG_4
+#endif
     iec60730_wachdog->SL_WDOG->CFG &= ~(uint32_t) _WDOG_CFG_PERSEL_MASK;
     iec60730_wachdog->SL_WDOG->EN |= WDOG_EN_EN;
   } while (0);
@@ -207,7 +201,7 @@ sl_iec60730_test_result_t sl_iec60730_watchdog_post(void)
   } else { // It's not power on reset context
     LABEL_DEF(IEC60730_WATCHDOG_POST_WORKING_BKPT);
 #ifndef UNIT_TEST_IEC60730_WATCHDOG_ENABLE
-#if (SL_IEC60730_SAVE_STAGE_ENABLE == 1) && (_SILICON_LABS_32B_SERIES == 2)
+#if (SL_IEC60730_SAVE_STAGE_ENABLE == 1) && (_SILICON_LABS_32B_SERIES >= 2)
     if (SL_IEC60730_RST_EM4) {
       iec60730_watchdog_state =
         (sl_iec60730_test_watchdog_t) SL_IEC60730_BURAM_READ(SL_IEC60730_BURAM,
@@ -232,7 +226,7 @@ sl_iec60730_test_result_t sl_iec60730_watchdog_post(void)
           iec60730_watchdog_state = SL_IEC60730_WATCHDOG_VALID;
 
 #ifndef UNIT_TEST_IEC60730_WATCHDOG_ENABLE
-#if (SL_IEC60730_SAVE_STAGE_ENABLE == 1) && (_SILICON_LABS_32B_SERIES == 2)
+#if (SL_IEC60730_SAVE_STAGE_ENABLE == 1) && (_SILICON_LABS_32B_SERIES >= 2)
           // Write to backup ram
           SL_IEC60730_BURAM_WRITE(SL_IEC60730_BURAM,
                                   SL_IEC60730_BURAM_IDX,

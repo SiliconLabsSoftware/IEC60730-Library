@@ -20,17 +20,18 @@
 #define INTEGRATION_TEST_COMMON_H
 
 #include "stdio.h"
-#include "em_core.h"
+#include "sl_iec60730_platform.h"
+#if (_SILICON_LABS_32B_SERIES < 3)
 #include "em_rmu.h"
 #include "em_wdog.h"
-#include "em_gpcrc.h"
 #include "em_cmu.h"
 #include "em_timer.h"
 #include "em_letimer.h"
+#endif
 #include "sl_iec60730_internal.h"
 
 /* Test Timer instance */
-#if (_SILICON_LABS_32B_SERIES == 2)
+#if (_SILICON_LABS_32B_SERIES >= 2)
 #if ((defined SL_IEC60730_NON_SECURE_ENABLE) && (!defined(SL_TRUSTZONE_SECURE)))
 #define TIMER_10MS  TIMER0_NS
 #define TIMER_100MS LETIMER0_NS
@@ -41,9 +42,10 @@
 #else // Series 1 devices
 #define TIMER_10MS  TIMER0
 #define TIMER_100MS LETIMER0
-#endif // (_SILICON_LABS_32B_SERIES == 2)
+#endif // (_SILICON_LABS_32B_SERIES >= 2)
 
-/* Init structure for timers */
+/* Init structure for timers. Series 3 programs TIMER/LETIMER registers in the .c. */
+#if (_SILICON_LABS_32B_SERIES < 3)
 #if defined(_TIMER_CTRL_MODE_MASK)
 #if defined(TIMER_CTRL_X2CNT) \
   && (defined(TIMER_CTRL_ATI) || defined(TIMER_CFG_ATI))
@@ -168,6 +170,7 @@
     0                  /* Use default top Value. */                          \
   }
 #endif
+#endif /* Series 1 / 2 EMLIB init */
 
 /* Value of the timer counter */
 #define TEST_TIMER_RESET_VAL  0

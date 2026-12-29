@@ -3,6 +3,9 @@
 # This script runs unit tests for a specified board and compiler.
 # Usage: ./run_unit_test.sh <BOARD_NAME> <ADAPTER_SN> <COMPILER>
 # Example: bash run_unit_test.sh brd4187c 440111030 GCC
+# Example: bash run_unit_test.sh brd4407a 440111030 GCC
+# brd4407a / SIMG301 CRC images use FLASH_REGIONS_TEST=0x11000000
+# (trustzone-unaware start; set by the Makefile and execute_unit_test.sh).
 
 BOARD_NAME=$1
 ADAPTER_SN=$2
@@ -24,6 +27,10 @@ function get_device_name {
 }
 
 DEVICE_NAME=$(get_device_name $ADAPTER_SN)
+# J-Link device string for SIMG301 (same heuristic as execute_unit_test.sh).
+if [[ "$DEVICE_NAME" == *"SiMG301"* ]]; then
+    DEVICE_NAME=SixG301xxxxL
+fi
 
 # Create log directory if it doesn't exist
 if [ ! -e "$LOG_PATH" ]; then

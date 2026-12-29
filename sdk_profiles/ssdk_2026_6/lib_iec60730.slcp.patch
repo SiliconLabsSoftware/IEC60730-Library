@@ -7,21 +7,56 @@ description: >
 category: Example|iec60730
 
 sdk_extension:
-  - {id: iec60730, version: 2.3.0, vendor: silabs}
-sdk: {id: simplicity_sdk, version: 2026.6.0, vendor: silabs}
+  - {id: iec60730, version: 2.4.0, vendor: silabs}
+sdk: {id: simplicity_sdk, version: 2026.6.2, vendor: silabs}
 
 component:
   - id: sl_system
   - id: device_init
   - id: clock_manager
-  - id: emlib_wdog
-  - id: emlib_gpcrc
   - id: uartdrv_core
+  - id: emlib_wdog
+    condition:
+      - device_series_1
+  - id: emlib_wdog
+    condition:
+      - device_series_2
+  - id: emlib_gpcrc
+    condition:
+      - device_series_1
+  - id: emlib_gpcrc
+    condition:
+      - device_series_2
   - id: emlib_timer
+    condition:
+      - device_series_1
+  - id: emlib_timer
+    condition:
+      - device_series_2
   - id: emlib_letimer
+    condition:
+      - device_series_1
+  - id: emlib_letimer
+    condition:
+      - device_series_2
   - id: emlib_rmu
+    condition:
+      - device_series_1
+  - id: emlib_rmu
+    condition:
+      - device_series_2
   - id: iostream_usart
     instance: [vcom]
+    condition:
+      - device_series_1
+  - id: iostream_usart
+    instance: [vcom]
+    condition:
+      - device_series_2
+  - id: iostream_eusart
+    instance: [vcom]
+    condition:
+      - device_series_3
   - id: iostream_retarget_stdio
   - id: udelay
   # Required explicitly when generating for a device without a board BSP.
@@ -76,11 +111,41 @@ configuration:
     value: 0
   - name: SL_IOSTREAM_USART_VCOM_CONVERT_BY_DEFAULT_LF_TO_CRLF
     value: 1
+    condition:
+      - device_series_1
+  - name: SL_IOSTREAM_USART_VCOM_CONVERT_BY_DEFAULT_LF_TO_CRLF
+    value: 1
+    condition:
+      - device_series_2
   - name: SL_IOSTREAM_USART_VCOM_RX_BUFFER_SIZE
     value: 80
+    condition:
+      - device_series_1
+  - name: SL_IOSTREAM_USART_VCOM_RX_BUFFER_SIZE
+    value: 80
+    condition:
+      - device_series_2
   # CTS/RTS blocks USART_Tx when VCOM/board controller is not driven (COS stub).
   - name: SL_IOSTREAM_USART_VCOM_FLOW_CONTROL_TYPE
     value: usartHwFlowControlNone
+    condition:
+      - device_series_1
+  - name: SL_IOSTREAM_USART_VCOM_FLOW_CONTROL_TYPE
+    value: usartHwFlowControlNone
+    condition:
+      - device_series_2
+  - name: SL_IOSTREAM_EUSART_VCOM_CONVERT_BY_DEFAULT_LF_TO_CRLF
+    value: 1
+    condition:
+      - device_series_3
+  - name: SL_IOSTREAM_EUSART_VCOM_RX_BUFFER_SIZE
+    value: 80
+    condition:
+      - device_series_3
+  - name: SL_IOSTREAM_EUSART_VCOM_FLOW_CONTROL_TYPE
+    value: SL_IOSTREAM_EUSART_UART_FLOW_CTRL_NONE
+    condition:
+      - device_series_3
   - name: SL_IEC60730_IRQ_STATUS_ENABLE
     value: 1
   - name: SL_IEC60730_SAVE_STAGE_ENABLE
@@ -90,10 +155,24 @@ configuration:
   # Prefer LFRCO for LF / WDOG (no device_init_lfxo with clock_manager).
   - name: SL_CLOCK_MANAGER_DEFAULT_LF_CLOCK_SOURCE
     value: SL_CLOCK_MANAGER_DEFAULT_LF_CLOCK_SOURCE_LFRCO
+    condition:
+      - device_series_2
+  - name: SL_CLOCK_MANAGER_DEFAULT_LF_CLOCK_SOURCE
+    value: SL_CLOCK_MANAGER_DEFAULT_LF_CLOCK_SOURCE_LFRCO
+    condition:
+      - device_series_3
   - name: SL_CLOCK_MANAGER_WDOG0CLK_SOURCE
     value: CMU_WDOG0CLKCTRL_CLKSEL_LFRCO
+    condition:
+      - device_series_2
+  - name: SL_CLOCK_MANAGER_WDOG0CLK_SOURCE
+    value: CMU_WDOG0CLKCTRL_CLKSEL_LFRCO
+    condition:
+      - device_series_3
   - name: SL_CLOCK_MANAGER_WDOG1CLK_SOURCE
     value: CMU_WDOG1CLKCTRL_CLKSEL_LFRCO
+    condition:
+      - device_series_2
 
 toolchain_settings:
   - option: linkerfile
