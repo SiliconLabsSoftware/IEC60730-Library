@@ -1599,6 +1599,7 @@
 <p><a href="#1-background">1. Background</a></p>
 <p><a href="#2-install-the-required-software">2. Install the required software</a></p>
 <p><a href="#3-add-an-extension-to-simplicity-studio">3. Add an extension to Simplicity Studio</a></p>
+<p><a href="#31-sixg301-simg301-brd4407a-non-secure-and-secure-flash-regions">3.1 SixG301 (SIMG301 / BRD4407A) Non-Secure and Secure flash regions</a></p>
 <p><a href="#4-generate-an-example-project">4. Generate an example project</a></p>
 <p><a href="#5-edit-the-post-build-steps">5. Edit the post-build steps</a></p>
 <p><a href="#6-add-the-source-code-to-the-project">6. Add the source code to the project</a></p>
@@ -1625,7 +1626,7 @@
 <p><a href="#figure-18-configuration-for-system-clock-module">Figure 18 Configuration for system clock module</a></p>
 <h2 id="1-background">1. Background<a class="headerlink" href="#1-background" title="Permanent link">&para;</a></h2>
 <p>IEC 60730 is a safety standard used in household appliances. It defines diagnostic methods that help ensure safe device operation. This library provides tests for CPU registers, variable memory, invariable memory, program counter, clock, and interrupts.</p>
-<p>At the time of this writing, the IEC60730 Library SDK Extension <strong>v2.3.0</strong> has been tested on EFR32MG26 devices using GNU Arm Embedded Toolchain v12.2.1 with Simplicity SDK (SSDK) 2026.6.0. The runtime library version reported by <code>SL_IEC60730_LIBRARY_VERSION</code> <strong>2.0.1</strong>; only the SDK Extension package version is <strong>2.3.0</strong>.</p>
+<p>At the time of this writing, the IEC60730 Library SDK Extension <strong>v2.4.0</strong> has been tested on EFR32MG26 and Series 3 <strong>SixG301 (SIMG301 / BRD4407A)</strong> devices using GNU Arm Embedded Toolchain <strong>14.2</strong> with Simplicity SDK (SSDK) <strong>2026.6.2</strong>. The runtime library version reported by <code>SL_IEC60730_LIBRARY_VERSION</code> <strong>2.0.1</strong>; only the SDK Extension package version is <strong>2.3.0</strong>.</p>
 <h2 id="2-install-the-required-software">2. Install the required software<a class="headerlink" href="#2-install-the-required-software" title="Permanent link">&para;</a></h2>
 <p>Install <a href="https://srecord.sourceforge.net/">SRecord</a> to calculate CRC values for Flash images.</p>
 <ul>
@@ -1640,24 +1641,43 @@ sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> <
 <ul>
 <li>Ubuntu 24.04</li>
 <li>Simplicity Studio 6</li>
-<li>Simplicity SDK (SSDK) 2026.6.0</li>
-<li>GNU Arm Embedded Toolchain v12.2.1</li>
+<li>Simplicity SDK (SSDK) 2026.6.2</li>
+<li>GNU Arm Embedded Toolchain 14.2</li>
 </ul>
 <blockquote>
 <p>[!NOTE]
-<strong>SLT supports Simplicity SDK (SimSDK) 2026.6.0</strong> clone/setup (<code>make bootstrap</code> / <code>recipe.toml</code>).</p>
+<strong>SLT supports Simplicity SDK (SimSDK) 2026.6.2</strong> clone/setup (<code>make bootstrap</code> / <code>recipe.toml</code>).</p>
 </blockquote>
-<p><strong>Install Simplicity SDK 2026.6.0 in Studio:</strong> after installing <a href="https://www.silabs.com/software-and-tools/simplicity-studio?tab=getting-started">Simplicity Studio 6</a>, use <code>PACKAGES &gt; PACKAGE MANAGER &gt; Simplicity SDKs &gt; Add New SDK &gt; Simplicity SDK 2026.6.0</code>.</p>
+<p><strong>Install Simplicity SDK 2026.6.2 in Studio:</strong> after installing <a href="https://www.silabs.com/software-and-tools/simplicity-studio?tab=getting-started">Simplicity Studio 6</a>, use <code>PACKAGES &gt; PACKAGE MANAGER &gt; Simplicity SDKs &gt; Add New SDK &gt; Simplicity SDK 2026.6.2</code>.</p>
 <p>To add the IEC60730 extension: <code>SETTINGS &gt; SDKs &gt; &lt;selected SDK&gt; &gt; Add Extension</code>.</p>
 <p><img alt="Figure 1 Adding Extension to SDK" src="images/figure_1_adding_extension_to_sdk.png" /></p>
 <h6 id="figure-1-adding-extension-to-sdk">Figure 1 Adding Extension to SDK<a class="headerlink" href="#figure-1-adding-extension-to-sdk" title="Permanent link">&para;</a></h6>
 <p>Press <code>Browse</code> to find the directory of this extension. Then choose the folder that has the file name <code>iec60730.slce</code>. Simplicity Studio will detect SDK extensions automatically. Click <code>OK</code> then <code>Apply and Close</code>.</p>
 <p><img alt=" Figure 2 Browse to extension location" src="images/figure_2_brows_to_extension_location.png" /></p>
 <h6 id="figure-2-browse-to-extension-location">Figure 2 Browse to extension location<a class="headerlink" href="#figure-2-browse-to-extension-location" title="Permanent link">&para;</a></h6>
+
+<h2 id="31-sixg301-simg301-brd4407a-non-secure-and-secure-flash-regions">3.1 SixG301 (SIMG301 / BRD4407A) Non-Secure and Secure flash regions<a class="headerlink" href="#31-sixg301-simg301-brd4407a-non-secure-and-secure-flash-regions" title="Permanent link">&para;</a></h2>
+<p>Series 3 <strong>SixG301</strong> uses TrustZone. Flash is accessed through <strong>two address views</strong> of the same physical memory:</p>
+<table>
+<thead>
+<tr><th>Security view</th><th>Flash start</th><th>Typical workflow</th></tr>
+</thead>
+<tbody>
+<tr><td>Non-Secure (NS)</td><td><code>0x01000000</code></td><td>Default demo / test builds; CRC post-build and <code>FLASH_REGIONS_TEST</code> for <code>brd4407a</code></td></tr>
+<tr><td>Secure (S)</td><td><code>0x11000000</code></td><td>Secure-peripheral / TrustZone-aware builds (<code>TEST_SECURE_PERIPHERALS_ENABLE=ON</code>)</td></tr>
+</tbody>
+</table>
+<p><strong>When integrating or testing on SixG301:</strong></p>
+<ul>
+<li>Point IMC / CRC region starts at the alias that matches the binary you flash (NS vs S). Do not mix <code>0x01000000</code> CRC with a Secure image linked at <code>0x11000000</code>.</li>
+<li>Integration and unit test scripts take a single <code>FLASH_REGIONS_TEST</code> start; Makefile defaults <code>brd4407a</code> / <code>SIMG301</code> to <code>0x01000000</code>. Override to <code>0x11000000</code> for Secure runs.</li>
+<li>Build outputs and listings use <code>NS/</code> or <code>S/</code> directories—keep debugger and <code>LST_PATH</code> on the matching tree.</li>
+<li>Series 3 VMC integration tests regenerate both an NS VMC support project and a Secure library project; keep those autogen trees isolated.</li>
+</ul>
 <h2 id="4-generate-an-example-project">4. Generate an example project<a class="headerlink" href="#4-generate-an-example-project" title="Permanent link">&para;</a></h2>
 <p>Before using Simplicity Studio to generate the project, you need to add the IEC60730 extension. Please remember the following text:</p>
 <blockquote>
-<p>This extension provides an IEC60730 demo project for EFR32MG26 devices.</p>
+<p>This extension provides an IEC60730 demo project for EFR32MG26 devices (and Series 3 SixG301 / BRD4407A test coverage in extension v2.4.0).</p>
 </blockquote>
 <p>The project-generation workflow for EFR32MG26 devices is shown below:</p>
 <p><img alt="Figure 3 Create new project" src="images/figure_3_create_new_project.png" /></p>
@@ -1715,10 +1735,10 @@ sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> <
 </blockquote>
 <h3 id="studio-style-example-gcc">Studio-style example (GCC)<a class="headerlink" href="#studio-style-example-gcc" title="Permanent link">&para;</a></h3>
 <p>Single continuous region (start address to <code>check_sum</code>):</p>
-<div class="highlight"><pre><span></span><code>arm-none-eabi-objdump<span class="w"> </span>-t<span class="w"> </span>-h<span class="w"> </span>-d<span class="w"> </span>-S<span class="w"> </span><span class="s1">'${BuildArtifactFileBaseName}.axf'</span><span class="w"> </span>&gt;<span class="s1">'${BuildArtifactFileBaseName}.lst'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>bash<span class="w"> </span><span class="si">${</span><span class="nv">ProjDirPath</span><span class="si">}</span>/iec60730_2.3.0/lib/crc/sl_iec60730_cal_crc16.sh<span class="w"> </span><span class="si">${</span><span class="nv">BuildArtifactFileBaseName</span><span class="si">}</span><span class="w"> </span><span class="s2">"&lt;path_build_dir&gt;"</span><span class="w"> </span><span class="s2">"&lt;path_srecord_bin&gt;"</span><span class="w"> </span>GCC<span class="w"> </span><span class="s2">"0x8000000"</span>
+<div class="highlight"><pre><span></span><code>arm-none-eabi-objdump<span class="w"> </span>-t<span class="w"> </span>-h<span class="w"> </span>-d<span class="w"> </span>-S<span class="w"> </span><span class="s1">'${BuildArtifactFileBaseName}.axf'</span><span class="w"> </span>&gt;<span class="s1">'${BuildArtifactFileBaseName}.lst'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>bash<span class="w"> </span><span class="si">${</span><span class="nv">ProjDirPath</span><span class="si">}</span>/iec60730_2.4.0/lib/crc/sl_iec60730_cal_crc16.sh<span class="w"> </span><span class="si">${</span><span class="nv">BuildArtifactFileBaseName</span><span class="si">}</span><span class="w"> </span><span class="s2">"&lt;path_build_dir&gt;"</span><span class="w"> </span><span class="s2">"&lt;path_srecord_bin&gt;"</span><span class="w"> </span>GCC<span class="w"> </span><span class="s2">"0x8000000"</span>
 </code></pre></div>
 <p>Multiple regions (must match OEM Flash IMC regions; demo GCC offsets example):</p>
-<div class="highlight"><pre><span></span><code>arm-none-eabi-objdump<span class="w"> </span>-t<span class="w"> </span>-h<span class="w"> </span>-d<span class="w"> </span>-S<span class="w"> </span><span class="s1">'${BuildArtifactFileBaseName}.axf'</span><span class="w"> </span>&gt;<span class="s1">'${BuildArtifactFileBaseName}.lst'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>bash<span class="w"> </span><span class="si">${</span><span class="nv">ProjDirPath</span><span class="si">}</span>/iec60730_2.3.0/lib/crc/sl_iec60730_cal_crc16.sh<span class="w"> </span><span class="si">${</span><span class="nv">BuildArtifactFileBaseName</span><span class="si">}</span><span class="w"> </span><span class="s2">"&lt;path_build_dir&gt;"</span><span class="w"> </span><span class="s2">"&lt;path_srecord_bin&gt;"</span><span class="w"> </span>GCC<span class="w"> </span><span class="s2">"0x8000000 0x8000050 0x80000a0 0x80000f0 0x8000140 0x8000190"</span>
+<div class="highlight"><pre><span></span><code>arm-none-eabi-objdump<span class="w"> </span>-t<span class="w"> </span>-h<span class="w"> </span>-d<span class="w"> </span>-S<span class="w"> </span><span class="s1">'${BuildArtifactFileBaseName}.axf'</span><span class="w"> </span>&gt;<span class="s1">'${BuildArtifactFileBaseName}.lst'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>bash<span class="w"> </span><span class="si">${</span><span class="nv">ProjDirPath</span><span class="si">}</span>/iec60730_2.4.0/lib/crc/sl_iec60730_cal_crc16.sh<span class="w"> </span><span class="si">${</span><span class="nv">BuildArtifactFileBaseName</span><span class="si">}</span><span class="w"> </span><span class="s2">"&lt;path_build_dir&gt;"</span><span class="w"> </span><span class="s2">"&lt;path_srecord_bin&gt;"</span><span class="w"> </span>GCC<span class="w"> </span><span class="s2">"0x8000000 0x8000050 0x80000a0 0x80000f0 0x8000140 0x8000190"</span>
 </code></pre></div>
 <p>These six addresses are <strong>three start/end pairs</strong>. They come from the demo OEM table in <code>oem_iec60730.c</code> (<code>OEM_FLASH_OFFSET = 20</code> words → <code>0x50</code> bytes per region, with one-region gaps). See <strong>Section 7.2</strong> for the OEM code to modify and why multiple regions are used.</p>
 <p><img alt="Figure 10 Output command from the Post-build Steps" src="images/figure_10_add_the_command_to_post_build_steps.png" /></p>
@@ -1733,7 +1753,7 @@ sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> <
 <span class="w">    </span><span class="s">COMMAND</span><span class="w"> </span><span class="o">${</span><span class="nv">CMAKE_OBJCOPY</span><span class="o">}</span><span class="w"> </span><span class="o">${</span><span class="nv">OBJCOPY_BIN_CMD</span><span class="o">}</span><span class="w">  </span><span class="s2">"$&lt;TARGET_FILE:iec60730_demo&gt;"</span><span class="w"> </span><span class="s2">"$&lt;TARGET_FILE_DIR:iec60730_demo&gt;/$&lt;TARGET_FILE_BASE_NAME:iec60730_demo&gt;.bin"</span>
 <span class="w">    </span><span class="c"># .lst + CRC-16 (*_crc16.bin/hex/s37). Use bash on Windows (MSYS/MinGW/Cygwin).</span>
 <span class="w">    </span><span class="s">COMMAND</span><span class="w"> </span><span class="o">${</span><span class="nv">CMAKE_OBJDUMP</span><span class="o">}</span><span class="w"> </span><span class="s">-t</span><span class="w"> </span><span class="s">-h</span><span class="w"> </span><span class="s">-d</span><span class="w"> </span><span class="s">-S</span><span class="w"> </span><span class="s2">"$&lt;TARGET_FILE:iec60730_demo&gt;"</span><span class="w"> </span><span class="s">&gt;</span><span class="w"> </span><span class="s2">"$&lt;TARGET_FILE_DIR:iec60730_demo&gt;/$&lt;TARGET_FILE_BASE_NAME:iec60730_demo&gt;.lst"</span>
-<span class="w">    </span><span class="s">COMMAND</span><span class="w"> </span><span class="s">bash</span><span class="w"> </span><span class="s2">"${CMAKE_CURRENT_LIST_DIR}/../iec60730_2.3.0/lib/crc/sl_iec60730_cal_crc16.sh"</span>
+<span class="w">    </span><span class="s">COMMAND</span><span class="w"> </span><span class="s">bash</span><span class="w"> </span><span class="s2">"${CMAKE_CURRENT_LIST_DIR}/../iec60730_2.4.0/lib/crc/sl_iec60730_cal_crc16.sh"</span>
 <span class="w">            </span><span class="s2">"$&lt;TARGET_FILE_BASE_NAME:iec60730_demo&gt;"</span>
 <span class="w">            </span><span class="s2">"$&lt;TARGET_FILE_DIR:iec60730_demo&gt;"</span>
 <span class="w">            </span><span class="s2">"C:/Program Files/srecord/bin"</span>
@@ -1981,12 +2001,17 @@ sl_iec60730_irq_cfg_t<span class="w"> </span>oem_irq_config<span class="p">;</sp
 <tr>
 <td>2.2.0</td>
 <td>Sep 2026</td>
-<td>SDK Extension packaging release (library runtime version remains 2.0.0). Support for EFR32BG21 and EFR32BG24 devices. Added dual SDK support for Gecko SDK (GSDK) 4.5.0 and Simplicity SDK (SSDK) 2026.6.0. Added SDK profile switching, unit test, and integration test support. Documented that SLT provides Simplicity SDK 2026.6.0 clone/setup, while GSDK 4.5.0 is maintained on GitHub and resolved separately.</td>
+<td>SDK Extension packaging release (library runtime version remains 2.0.0). Support for EFR32BG21 and EFR32BG24 devices. Added dual SDK support for Gecko SDK (GSDK) 4.5.0 and Simplicity SDK (SSDK) 2026.6.2. Added SDK profile switching, unit test, and integration test support. Documented that SLT provides Simplicity SDK 2026.6.2 clone/setup, while GSDK 4.5.0 is maintained on GitHub and resolved separately.</td>
 </tr>
 <tr>
 <td>2.3.0</td>
 <td>Oct 2026</td>
 <td>Update the documentation to reflect the extension configuration changes that add support for the EFR32MG26 device</td>
+</tr>
+<tr>
+<td>2.4.0</td>
+<td>Dec 2026</td>
+<td>Align extension packaging with Simplicity SDK 2026.6.2. Document Series 3 SixG301 (SIMG301 / BRD4407A) support and Non-Secure (<code>0x01000000</code>) / Secure (<code>0x11000000</code>) flash address views for CRC and TrustZone testing. Runtime library remains 2.0.1.</td>
 </tr>
 </tbody>
 </table>

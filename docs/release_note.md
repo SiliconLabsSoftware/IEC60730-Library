@@ -56,6 +56,16 @@ Coding convention
 ## Revision History
 
 ----------------
+2.4.0 Release (SDK Extension)
+
+- Package / SDK Extension version: **2.4.0** (`iec60730.slce`). Runtime library version remains **2.0.1**.
+- Align with Simplicity SDK **2026.6.2**.
+- Add support for **Series 3 / SixG301 (SIMG301)** on kit **BRD4407A** (`brd4407a`), with unit and integration tests.
+- SixG301 uses two flash address views (Non-Secure `0x01000000` and Secure `0x11000000`). Set `FLASH_REGIONS_TEST` and TrustZone options to match the NS/S image under test.
+- Dual SLC generate for Secure/NS VMC support on Series 3 integration tests.
+- Toolchain: GNU Arm Embedded Toolchain **14.2** (`recipe.toml`).
+
+----------------
 2.3.0 Release
 
 - Add support for the EFR32MG26 family.

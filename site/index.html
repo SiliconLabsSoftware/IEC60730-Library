@@ -992,7 +992,7 @@
 <tbody>
 <tr>
 <td>SDK Extension (package)</td>
-<td><strong>2.3.0</strong></td>
+<td><strong>2.4.0</strong></td>
 <td><code>iec60730.slce</code></td>
 </tr>
 <tr>
@@ -1002,7 +1002,7 @@
 </tr>
 </tbody>
 </table>
-<p>This release updates the <strong>SDK Extension</strong> to 2.3.0 (MG26, SimSDK2026.6.0, tests). The library API/runtime version at <strong>2.0.1</strong>.</p>
+<p>This release updates the <strong>SDK Extension</strong> to 2.4.0 (MG26, SixG301 / BRD4407A, SimSDK <strong>2026.6.2</strong>, tests). The library API/runtime version remains <strong>2.0.1</strong>.</p>
 <h2 id="iec60730-certificate">IEC60730 certificate<a class="headerlink" href="#iec60730-certificate" title="Permanent link">&para;</a></h2>
 <p>The Silicon Labs Appliances homepage will host the final certificate and detailed report when they are available.</p>
 <h2 id="oem-testing">OEM testing<a class="headerlink" href="#oem-testing" title="Permanent link">&para;</a></h2>
@@ -1020,7 +1020,7 @@
 <h2 id="coding-convention-tool">Coding convention tool<a class="headerlink" href="#coding-convention-tool" title="Permanent link">&para;</a></h2>
 <p>See <a href="coding_convention_tool.html">coding_convention_tool.md</a>.</p>
 <h2 id="sdk-support">SDK support<a class="headerlink" href="#sdk-support" title="Permanent link">&para;</a></h2>
-<p>The IEC60730 Library SDK Extension <strong>v2.3.0</strong> supports:</p>
+<p>The IEC60730 Library SDK Extension <strong>v2.4.0</strong> supports:</p>
 <table>
 <thead>
 <tr>
@@ -1032,14 +1032,27 @@
 <tbody>
 <tr>
 <td>Simplicity SDK (SSDK / SimSDK)</td>
-<td>2026.6.0</td>
+<td>2026.6.2</td>
 <td>Clone/setup through <strong>SLT</strong> via <code>recipe.toml</code> / <code>make bootstrap</code></td>
 </tr>
 </tbody>
 </table>
 <blockquote>
 <p>[!NOTE]
-<strong>SLT supports Simplicity SDK (SimSDK) 2026.6.0</strong> clone/setup.</p>
+<strong>SLT supports Simplicity SDK (SimSDK) 2026.6.2</strong> clone/setup.</p>
+<h3 id="sixg301-simg301-brd4407a-flash-views">SixG301 (SIMG301 / BRD4407A) flash views</h3>
+<p>Series 3 SixG301 exposes the <strong>same physical flash</strong> through two address regions:</p>
+<table>
+<thead>
+<tr><th>Security view</th><th>Flash start</th><th>Typical use</th></tr>
+</thead>
+<tbody>
+<tr><td>Non-Secure (NS)</td><td><code>0x01000000</code></td><td>Default builds / <code>FLASH_REGIONS_TEST</code> for <code>brd4407a</code></td></tr>
+<tr><td>Secure (S)</td><td><code>0x11000000</code></td><td>Builds with <code>-DTEST_SECURE_PERIPHERALS_ENABLE=ON</code></td></tr>
+</tbody>
+</table>
+<p>When calculating IMC CRC or setting <code>FLASH_REGIONS_TEST</code>, use the start address that matches the <strong>NS or S image</strong> you flash and debug. Mismatching NS/S aliases causes CRC and breakpoint failures. See the <a href="guideline_for_running_unit_test.html">unit</a> and <a href="guideline_for_running_integration_test.html">integration</a> test guidelines.</p>
+
 </blockquote>
 <p>Recommended order: <code>bootstrap</code> / <code>source script/set_env.sh</code> → <code>build-*</code>.</p>
 <h2 id="cmake-and-slc-setup">CMake and SLC setup<a class="headerlink" href="#cmake-and-slc-setup" title="Permanent link">&para;</a></h2>

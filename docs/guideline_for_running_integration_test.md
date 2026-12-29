@@ -1,21 +1,21 @@
 # Guideline for Running Integration Tests
 
-This document describes how to build and run IEC60730 integration tests with **IEC60730 Library SDK Extension v2.3.0**.
+This document describes how to build and run IEC60730 integration tests with **IEC60730 Library SDK Extension v2.4.0**.
 
 Supported SDKs:
 
 | SDK | Version | Notes |
 | --- | --- | --- |
-| Simplicity SDK (SSDK / SimSDK) | 2026.6.0 | Clone/setup through SLT (`make bootstrap` / `recipe.toml`) |
+| Simplicity SDK (SSDK / SimSDK) | 2026.6.2 | Clone/setup through SLT (`make bootstrap` / `recipe.toml`) |
 
 > [!NOTE]
-> **SLT supports Simplicity SDK (SimSDK) 2026.6.0** clone/setup.
+> **SLT supports Simplicity SDK (SimSDK) 2026.6.2** clone/setup.
 
-The build and execution flow described in this document applies to Simplicity SDK (SimSDK) 2026.6.0.
+The build and execution flow described in this document applies to Simplicity SDK (SimSDK) 2026.6.2.
 
 ## Prerequisites
 
-- GCC Arm Embedded Toolchain (`arm-none-eabi-gcc`)
+- GCC Arm Embedded Toolchain (`arm-none-eabi-gcc`, pin **14.2** via `recipe.toml`)
 - SEGGER J-Link software
 - SRecord (`srecord`)
 - Simplicity CLI (`slc`) on `PATH`
@@ -25,11 +25,11 @@ The build and execution flow described in this document applies to Simplicity SD
 
 | Variable | Purpose |
 | --- | --- |
-| `SDK_PATH` | Root of Simplicity SDK 2026.6.0 |
+| `SDK_PATH` | Root of Simplicity SDK 2026.6.2 |
 | `TOOL_DIRS` | Directory containing `arm-none-eabi-gcc` |
 | `TOOL_CHAINS` | `GCC` |
 | `JLINK_PATH` | Path to `libjlinkarm.so` |
-| `FLASH_REGIONS_TEST` | Flash start address used for IMC CRC calculation |
+| `FLASH_REGIONS_TEST` | Flash start address used for IMC CRC calculation (must match NS/S view) |
 | `HOST_IP` | Target board IP address (watchdog tests) |
 | `ADAPTER_SN` | J-Link / adapter serial number |
 | `CHIP` | Board/device part number used by test scripts |
@@ -39,7 +39,7 @@ The build and execution flow described in this document applies to Simplicity SD
 Example shapes (replace paths with your local installs):
 
 ```sh
-# Simplicity SDK 2026.6.0 (typically from SLT)
+# Simplicity SDK 2026.6.2 (typically from SLT)
 export SDK_PATH=$(slt where simplicity-sdk)
 export TOOL_DIRS=/path/to/arm-gnu-toolchain/bin
 export TOOL_CHAINS=GCC
@@ -49,12 +49,15 @@ export PATH=/path/to/slc_cli:$PATH
 
 ### Flash regions and board identity
 
-| Device | Flash start |
+| Device | Flash start (default / Non-Secure) |
 | --- | --- |
-| `brd4121a` | `0x8000000` |
+| `brd4121a` (MG26) | `0x08000000` |
+| `brd4407a` (SixG301 / SIMG301) | `0x01000000` (NS) |
 
 ```sh
-export FLASH_REGIONS_TEST=0x8000000
+export FLASH_REGIONS_TEST=0x08000000
+# brd4407a / SIMG301 Non-Secure:
+# export FLASH_REGIONS_TEST=0x01000000
 export CHIP=EFR32MG26BXXXF3200
 export HOST_IP=<board_ip>
 export ADAPTER_SN=<adapter_serial>
@@ -62,6 +65,26 @@ export ADAPTER_SN=<adapter_serial>
 
 > [!NOTE]
 > The current integration test implementation supports CRC calculation for a **single** continuous flash region. Set `FLASH_REGIONS_TEST` to the device flash start address only.
+
+### SixG301 (SIMG301 / BRD4407A): Non-Secure vs Secure regions
+
+SixG301 is Series 3 with TrustZone. The **same physical flash** is visible at two CPU addresses:
+
+| View | Start address | When to use |
+| --- | --- | --- |
+| Non-Secure (NS) | `0x01000000` | Default integration builds; Makefile sets this for `brd4407a` / `SIMG301` |
+| Secure (S) | `0x11000000` | Builds with `-DTEST_SECURE_PERIPHERALS_ENABLE=ON` |
+
+**Operations / test notes:**
+
+1. **`FLASH_REGIONS_TEST` must match the image security view.** If you build Secure firmware but leave `FLASH_REGIONS_TEST=0x01000000`, IMC CRC is written/read in the wrong alias and tests fail.
+2. For Secure peripherals testing, export Secure start before generate/build/run:
+   ```sh
+   export FLASH_REGIONS_TEST=0x11000000
+   ```
+3. Artifacts and listings live under `.../NS/` or `.../S/`. Point `LST_PATH` at the directory that matches the build (see below).
+4. Series 3 VMC integration uses a **dual SLC generate** path (Non-Secure VMC support project + Secure library project). Do not mix Secure autogen into the NS VMC support tree.
+5. Cortex-M33 has a limited number of hardware breakpoints; VMC scripts rely on a single-breakpoint strategy—avoid stacking extra debugger breakpoints during those tests.
 
 ### Watchdog test environment
 
@@ -75,6 +98,10 @@ export LST_PATH=$PWD/build/test/integration_test/build/brd4121a/GCC/integration_
 
 # Secure peripherals
 export LST_PATH=$PWD/build/test/integration_test/build/brd4121a/GCC/integration_test_iec60730_watchdog/S
+
+# SixG301 examples (adjust board folder name):
+# export LST_PATH=$PWD/build/test/integration_test/build/brd4407a/GCC/integration_test_iec60730_watchdog/NS
+# export LST_PATH=$PWD/build/test/integration_test/build/brd4407a/GCC/integration_test_iec60730_watchdog/S
 ```
 
 Adjust the board name and `S`/`NS` suffix to match your build.
@@ -89,6 +116,14 @@ cd build
 
 cmake --toolchain ../cmake/toolchain.cmake .. -DENABLE_INTEGRATION_TESTING=ON \
   -DINTEGRATION_TEST_USE_MARCHX_DISABLE=ON -DBOARD_NAME=brd4121a
+```
+
+For SixG301:
+
+```sh
+export FLASH_REGIONS_TEST=0x01000000
+cmake --toolchain ../cmake/toolchain.cmake .. -DENABLE_INTEGRATION_TESTING=ON \
+  -DINTEGRATION_TEST_USE_MARCHX_DISABLE=ON -DBOARD_NAME=brd4407a
 ```
 
 Build targets:
@@ -107,7 +142,7 @@ cmake --build . --target integration_test_iec60730_invariable_memory -j4
 
 | Option | Purpose |
 | --- | --- |
-| `TEST_SECURE_PERIPHERALS_ENABLE` | Test secure peripherals (TrustZone). Default is non-secure. |
+| `TEST_SECURE_PERIPHERALS_ENABLE` | Test secure peripherals (TrustZone). Default is non-secure. On SixG301, pair with `FLASH_REGIONS_TEST=0x11000000`. |
 | `INTEGRATION_TEST_WDOG1_ENABLE` | Enable Watchdog 1 testing when the device supports it |
 | `INTEGRATION_TEST_USE_MARCHX_DISABLE` | Disable the MarchX algorithm for variable memory tests |
 
@@ -118,6 +153,16 @@ cmake --toolchain ../cmake/toolchain.cmake .. \
   -DENABLE_INTEGRATION_TESTING=ON \
   -DTEST_SECURE_PERIPHERALS_ENABLE=ON \
   -DBOARD_NAME=brd4121a
+```
+
+SixG301 Secure example:
+
+```sh
+export FLASH_REGIONS_TEST=0x11000000
+cmake --toolchain ../cmake/toolchain.cmake .. \
+  -DENABLE_INTEGRATION_TESTING=ON \
+  -DTEST_SECURE_PERIPHERALS_ENABLE=ON \
+  -DBOARD_NAME=brd4407a
 ```
 
 ### Manual Python test helpers
@@ -141,7 +186,7 @@ bash execute_integration_test.sh <BOARD_NAME> <TASK> <COMPONENTS> <ADAPTER_SN> <
 
 | Argument | Values |
 | --- | --- |
-| `$1` BOARD_NAME | `brd4121a` |
+| `$1` BOARD_NAME | `brd4121a`, `brd4407a` |
 | `$2` TASK | `all`, `gen-only`, `run-only` |
 | `$3` COMPONENTS | `all`, or a single integration target |
 | `$4` ADAPTER_SN | Adapter serial number |
@@ -172,6 +217,8 @@ Optional CMake flags for `$6`:
 cd test
 
 bash execute_integration_test.sh brd4121a all all <ADAPTER_SN> GCC
+
+bash execute_integration_test.sh brd4407a all all <ADAPTER_SN> GCC
 
 bash execute_integration_test.sh brd4121a all all <ADAPTER_SN> GCC "-DENABLE_CAL_CRC_32=ON"
 

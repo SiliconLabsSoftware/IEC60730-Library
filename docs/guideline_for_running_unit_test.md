@@ -1,21 +1,21 @@
 # Guideline for Running Unit Tests
 
-This document describes how to build and run IEC60730 unit tests with **IEC60730 Library SDK Extension v2.3.0**.
+This document describes how to build and run IEC60730 unit tests with **IEC60730 Library SDK Extension v2.4.0**.
 
 Supported SDKs:
 
 | SDK | Version | Notes |
 | --- | --- | --- |
-| Simplicity SDK (SSDK / SimSDK) | 2026.6.0 | Clone/setup through SLT (`make bootstrap` / `recipe.toml`) |
+| Simplicity SDK (SSDK / SimSDK) | 2026.6.2 | Clone/setup through SLT (`make bootstrap` / `recipe.toml`) |
 
 > [!NOTE]
-> **SLT supports Simplicity SDK (SimSDK) 2026.6.0** clone/setup.
+> **SLT supports Simplicity SDK (SimSDK) 2026.6.2** clone/setup.
 
-The build and execution flow described in this document applies to Simplicity SDK (SimSDK) 2026.6.0.
+The build and execution flow described in this document applies to Simplicity SDK (SimSDK) 2026.6.2.
 
 ## Prerequisites
 
-- GCC Arm Embedded Toolchain (`arm-none-eabi-gcc`)
+- GCC Arm Embedded Toolchain (`arm-none-eabi-gcc`, pin **14.2** via `recipe.toml`)
 - Semtech/SEGGER J-Link software (for on-device execution)
 - SRecord (`srecord`) for CRC image post-processing
 - Simplicity CLI (`slc`) on `PATH`
@@ -27,17 +27,17 @@ If you configure the environment manually:
 
 | Variable | Purpose |
 | --- | --- |
-| `SDK_PATH` | Root of Simplicity SDK 2026.6.0 |
+| `SDK_PATH` | Root of Simplicity SDK 2026.6.2 |
 | `TOOL_DIRS` | Directory containing `arm-none-eabi-gcc` |
 | `TOOL_CHAINS` | `GCC` |
 | `JLINK_PATH` | Path to `libjlinkarm.so` |
-| `FLASH_REGIONS_TEST` | Flash start address used for IMC CRC calculation |
+| `FLASH_REGIONS_TEST` | Flash start address used for IMC CRC calculation (must match NS/S view) |
 | `PATH` | Must include `slc` |
 
 Example shapes (replace paths with your local installs):
 
 ```sh
-# Simplicity SDK 2026.6.0 (typically from SLT)
+# Simplicity SDK 2026.6.2 (typically from SLT)
 export SDK_PATH=$(slt where simplicity-sdk)
 export TOOL_DIRS=/path/to/arm-gnu-toolchain/bin
 export TOOL_CHAINS=GCC
@@ -47,17 +47,31 @@ export PATH=/path/to/slc_cli:$PATH
 
 ### Flash regions (`FLASH_REGIONS_TEST`)
 
-| Device | Flash start |
+| Device | Flash start (default / Non-Secure) |
 | --- | --- |
-| `brd4121a` | `0x8000000` |
+| `brd4121a` (MG26) | `0x08000000` |
+| `brd4407a` (SixG301 / SIMG301) | `0x01000000` (NS) |
 
 ```sh
 # brd4121a
-export FLASH_REGIONS_TEST=0x8000000
+export FLASH_REGIONS_TEST=0x08000000
+# brd4407a / SIMG301 Non-Secure CRC start
+export FLASH_REGIONS_TEST=0x01000000
 ```
 
 > [!NOTE]
 > The current unit test implementation supports CRC calculation for a **single** continuous flash region (start address to end of flash). Set `FLASH_REGIONS_TEST` to the device flash start address only.
+
+### SixG301 (SIMG301 / BRD4407A): Non-Secure vs Secure regions
+
+SixG301 exposes flash through **two address regions** for the same memory:
+
+| View | Start address | Notes |
+| --- | --- | --- |
+| Non-Secure (NS) | `0x01000000` | Default for `brd4407a` / `SIMG301` in Makefile |
+| Secure (S) | `0x11000000` | Use when exercising Secure / TrustZone-aware images |
+
+Keep `FLASH_REGIONS_TEST` aligned with the security view of the binary under test. Using the NS start with a Secure image (or the reverse) places CRC at the wrong alias and fails invariable-memory checks.
 
 ## Manually run unit tests
 
@@ -69,6 +83,13 @@ cd build
 
 # brd4121a
 cmake --toolchain ../cmake/toolchain.cmake .. -DENABLE_UNIT_TESTING=ON -DBOARD_NAME=brd4121a
+```
+
+SixG301:
+
+```sh
+export FLASH_REGIONS_TEST=0x01000000
+cmake --toolchain ../cmake/toolchain.cmake .. -DENABLE_UNIT_TESTING=ON -DBOARD_NAME=brd4407a
 ```
 
 Build individual components:
@@ -97,7 +118,7 @@ bash execute_unit_test.sh <BOARD_NAME> <TASK> <COMPONENTS> <ADAPTER_SN> <COMPILE
 
 | Argument | Values |
 | --- | --- |
-| `$1` BOARD_NAME | `brd4121a` |
+| `$1` BOARD_NAME | `brd4121a`, `brd4407a` |
 | `$2` TASK | `all`, `gen-only`, `run-only` |
 | `$3` COMPONENTS | `all`, or a single target such as `unit_test_iec60730_bist` |
 | `$4` ADAPTER_SN | J-Link / adapter serial number |
@@ -124,6 +145,7 @@ cd test
 
 # Build and run all unit tests
 bash execute_unit_test.sh brd4121a all all <ADAPTER_SN> GCC
+bash execute_unit_test.sh brd4407a all all <ADAPTER_SN> GCC
 
 # CRC / software CRC options
 bash execute_unit_test.sh brd4121a all all <ADAPTER_SN> GCC "-DENABLE_CAL_CRC_32=ON"

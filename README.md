@@ -1,5 +1,5 @@
 ![Static Badge](https://img.shields.io/badge/Security_Support-Supported-green)
-![Static Badge](https://img.shields.io/badge/Supported-Simplicity_SDK_v2026.6.0-green?style=flat-square)
+![Static Badge](https://img.shields.io/badge/Supported-Simplicity_SDK_v2026.6.2-green?style=flat-square)
 
 # IEC60730 Library
 
@@ -30,10 +30,10 @@ See [docs/release_note.md](./docs/release_note.md).
 
 | Artifact | Version | Where |
 | --- | --- | --- |
-| SDK Extension (package) | **2.3.0** | `iec60730.slce` |
+| SDK Extension (package) | **2.4.0** | `iec60730.slce` |
 | Runtime library | **2.0.1** | `IE60730_LIBRARY_VERSION` / `SL_IEC60730_LIBRARY_VERSION` in `lib/inc/sl_iec60730.h` |
 
-This release updates the **SDK Extension** to 2.3.0 (MG26, SimSDK2026.6.0, tests). The library API/runtime version at **2.0.1**.
+This release updates the **SDK Extension** to 2.4.0 (MG26, SixG301 / BRD4407A, SimSDK **2026.6.2**, tests). The library API/runtime version at **2.0.1**.
 
 ## IEC60730 certificate
 
@@ -49,9 +49,10 @@ Default Docker / CI / Makefile board names:
 
 | Device ID | Role |
 | --- | --- |
-| `brd4121a` | Default (`BOARD_NAME`) |
+| `brd4121a` | Default MG26 (`BOARD_NAME`) |
+| `brd4407a` | SixG301 / SIMG301 (Series 3) |
 
-SDK pins: Simplicity SDK **2026.6.0** (`recipe.toml`). Full family / API docs:
+SDK pins: Simplicity SDK **2026.6.2** (`recipe.toml`). Full family / API docs:
 
 - [Supported Families](https://github.com/SiliconLabsSoftware/IEC60730-Library/blob/gh-pages/docs/document_api_iec60730_library/group__efr32__iec60730.html)
 - [Software Requirements](https://github.com/SiliconLabsSoftware/IEC60730-Library/blob/gh-pages/docs/document_api_iec60730_library/group__efr32__iec60730.html)
@@ -66,14 +67,14 @@ See [docs/coding_convention_tool.md](./docs/coding_convention_tool.md).
 
 ## SDK support
 
-The IEC60730 Library SDK Extension **v2.3.0** supports:
+The IEC60730 Library SDK Extension **v2.4.0** supports:
 
 | SDK | Version | How it is obtained |
 | --- | --- | --- |
-| Simplicity SDK (SSDK / SimSDK) | 2026.6.0 | Clone/setup through **SLT** via `recipe.toml` / `make bootstrap` |
+| Simplicity SDK (SSDK / SimSDK) | 2026.6.2 | Clone/setup through **SLT** via `recipe.toml` / `make bootstrap` |
 
 > [!NOTE]
-> **SLT supports Simplicity SDK (SimSDK) 2026.6.0** clone/setup (`simplicity-sdk` in `recipe.toml`).
+> **SLT supports Simplicity SDK (SimSDK) 2026.6.2** clone/setup (`simplicity-sdk` in `recipe.toml`).
 
 ## Building with CMake and SLC
 
@@ -225,7 +226,7 @@ Invariable-memory images may end with `_crc16.s37` or `_crc32.s37` — flash the
 
 Compile can stay in Docker; flash and on-device execution run on the **host**:
 
-- Supported kit / device: `brd4121a`
+- Supported kits / devices: `brd4121a` (MG26), `brd4407a` (SixG301 / SIMG301)
 - SEGGER J-Link (library path used by scripts: `/opt/SEGGER/JLink/libjlinkarm.so`)
 - Simplicity Commander (`commander`) on `PATH`
 - Adapter serial number (`ADAPTER_SN`) from the debugger
@@ -254,3 +255,4 @@ Scripts resolve paths from their own location, so `bash test/execute_unit_test.s
 | Permission errors under `~/.silabs` | Pre-create as your user, or `sudo chown -R "$USER" ~/.silabs` after a root-owned bind mount. |
 | Wrong `.s37` / missing CRC image | Use the artifact paths above; for invariable memory flash `*_crc16.s37` or `*_crc32.s37`. |
 | MG26 CRC / flash address wrong | Prefer `make BOARD_NAME=EFR32MG26A020F1024IM68 …` (sets `FLASH_REGIONS_TEST`). If invoking CMake directly, export `FLASH_REGIONS_TEST=0x08000000` for MG26. |
+| SixG301 CRC / Secure vs NS mismatch | Use `FLASH_REGIONS_TEST=0x01000000` for Non-Secure images and `0x11000000` for Secure (`TEST_SECURE_PERIPHERALS_ENABLE=ON`). Keep `LST_PATH` under the matching `NS/` or `S/` folder. |

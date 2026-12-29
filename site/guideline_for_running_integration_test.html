@@ -845,7 +845,7 @@
 
 
 <h1 id="guideline-for-running-integration-tests">Guideline for Running Integration Tests<a class="headerlink" href="#guideline-for-running-integration-tests" title="Permanent link">&para;</a></h1>
-<p>This document describes how to build and run IEC60730 integration tests with <strong>IEC60730 Library SDK Extension v2.3.0</strong>.</p>
+<p>This document describes how to build and run IEC60730 integration tests with <strong>IEC60730 Library SDK Extension v2.4.0</strong>.</p>
 <p>Supported SDKs:</p>
 <table>
 <thead>
@@ -858,16 +858,16 @@
 <tbody>
 <tr>
 <td>Simplicity SDK (SSDK / SimSDK)</td>
-<td>2026.6.0</td>
+<td>2026.6.2</td>
 <td>Clone/setup through SLT (<code>make bootstrap</code> / <code>recipe.toml</code>)</td>
 </tr>
 </tbody>
 </table>
 <blockquote>
 <p>[!NOTE]
-<strong>SLT supports Simplicity SDK (SimSDK) 2026.6.0</strong> clone/setup.</p>
+<strong>SLT supports Simplicity SDK (SimSDK) 2026.6.2</strong> clone/setup.</p>
 </blockquote>
-<p>The build and execution flow described in this document applies to Simplicity SDK (SimSDK) 2026.6.0.</p>
+<p>The build and execution flow described in this document applies to Simplicity SDK (SimSDK) 2026.6.2.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li>GCC Arm Embedded Toolchain (<code>arm-none-eabi-gcc</code>)</li>
@@ -887,7 +887,7 @@
 <tbody>
 <tr>
 <td><code>SDK_PATH</code></td>
-<td>Root of Simplicity SDK 2026.6.0</td>
+<td>Root of Simplicity SDK 2026.6.2</td>
 </tr>
 <tr>
 <td><code>TOOL_DIRS</code></td>
@@ -928,7 +928,7 @@
 </tbody>
 </table>
 <p>Example shapes (replace paths with your local installs):</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Simplicity SDK 2026.6.0 (typically from SLT)</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># Simplicity SDK 2026.6.2 (typically from SLT)</span>
 <span class="nb">export</span><span class="w"> </span><span class="nv">SDK_PATH</span><span class="o">=</span><span class="k">$(</span>slt<span class="w"> </span>where<span class="w"> </span>simplicity-sdk<span class="k">)</span>
 <span class="nb">export</span><span class="w"> </span><span class="nv">TOOL_DIRS</span><span class="o">=</span>/path/to/arm-gnu-toolchain/bin
 <span class="nb">export</span><span class="w"> </span><span class="nv">TOOL_CHAINS</span><span class="o">=</span>GCC
@@ -945,8 +945,12 @@
 </thead>
 <tbody>
 <tr>
-<td><code>brd4121a</code></td>
-<td><code>0x8000000</code></td>
+<td><code>brd4121a</code> (MG26)</td>
+<td><code>0x08000000</code></td>
+</tr>
+<tr>
+<td><code>brd4407a</code> (SixG301 / SIMG301)</td>
+<td><code>0x01000000</code> (NS)</td>
 </tr>
 </tbody>
 </table>
@@ -958,6 +962,26 @@
 <blockquote>
 <p>[!NOTE]
 The current integration test implementation supports CRC calculation for a <strong>single</strong> continuous flash region. Set <code>FLASH_REGIONS_TEST</code> to the device flash start address only.</p>
+<h3 id="sixg301-simg301-brd4407a-non-secure-vs-secure-regions">SixG301 (SIMG301 / BRD4407A): Non-Secure vs Secure regions</h3>
+<p>SixG301 is Series 3 with TrustZone. The <strong>same physical flash</strong> is visible at two CPU addresses:</p>
+<table>
+<thead>
+<tr><th>View</th><th>Start address</th><th>When to use</th></tr>
+</thead>
+<tbody>
+<tr><td>Non-Secure (NS)</td><td><code>0x01000000</code></td><td>Default integration builds; Makefile sets this for <code>brd4407a</code> / <code>SIMG301</code></td></tr>
+<tr><td>Secure (S)</td><td><code>0x11000000</code></td><td>Builds with <code>-DTEST_SECURE_PERIPHERALS_ENABLE=ON</code></td></tr>
+</tbody>
+</table>
+<p><strong>Operations / test notes:</strong></p>
+<ol>
+<li><strong><code>FLASH_REGIONS_TEST</code> must match the image security view.</strong> If you build Secure firmware but leave <code>FLASH_REGIONS_TEST=0x01000000</code>, IMC CRC is written/read in the wrong alias and tests fail.</li>
+<li>For Secure peripherals testing, export Secure start before generate/build/run: <code>export FLASH_REGIONS_TEST=0x11000000</code></li>
+<li>Artifacts and listings live under <code>.../NS/</code> or <code>.../S/</code>. Point <code>LST_PATH</code> at the directory that matches the build.</li>
+<li>Series 3 VMC integration uses a <strong>dual SLC generate</strong> path (Non-Secure VMC support project + Secure library project). Do not mix Secure autogen into the NS VMC support tree.</li>
+<li>Cortex-M33 has a limited number of hardware breakpoints; VMC scripts rely on a single-breakpoint strategy—avoid stacking extra debugger breakpoints during those tests.</li>
+</ol>
+
 </blockquote>
 <h3 id="watchdog-test-environment">Watchdog test environment<a class="headerlink" href="#watchdog-test-environment" title="Permanent link">&para;</a></h3>
 <p>Watchdog integration tests require Ethernet access to the device. Export <code>CHIP</code>, <code>ADAPTER_SN</code>, <code>JLINK_PATH</code>, <code>HOST_IP</code>, and <code>LST_PATH</code> before running the Python test script.</p>
@@ -1036,7 +1060,7 @@ bash<span class="w"> </span>execute_integration_test.sh<span class="w"> </span>&
 <tbody>
 <tr>
 <td><code>$1</code> BOARD_NAME</td>
-<td><code>brd4121a</code></td>
+<td><code>brd4121a</code>, <code>brd4407a</code></td>
 </tr>
 <tr>
 <td><code>$2</code> TASK</td>

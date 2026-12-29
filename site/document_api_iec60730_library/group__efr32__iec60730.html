@@ -126,7 +126,7 @@ OEM Testing</h1>
 <p>Once OEMs have completed integrating their system with the IEC60730 Library, they will need to certify their device with a qualified certification house.</p>
 <h2><a class="anchor" id="families_sec"></a>
 Supported Families</h2>
-<p>This library supports <b>EFR32FG23x</b> families (confirmed devices included: EFR32FG23B) and <b>EFR32MG</b> families (confirmed devices included: EFR32MG21, EFR32MG22, EFR32MG24.</p>
+<p>This library supports <b>EFR32FG23x</b> families (confirmed devices included: EFR32FG23B), <b>EFR32MG</b> families (confirmed devices included: EFR32MG21, EFR32MG22, EFR32MG24, EFR32MG26), and Series 3 <b>SixG301 (SIMG301)</b> on kit <b>BRD4407A</b>. On SixG301, flash is addressed through Non-Secure (<code>0x01000000</code>) and Secure (<code>0x11000000</code>) views of the same physical memory—match CRC / <code>FLASH_REGIONS_TEST</code> to the NS or S image under test.</p>
 <h1><a class="anchor" id="software_requirements"></a>
 Software Requirements</h1>
 <p>The IEC60730 library dependencies:</p><ol type="1">
@@ -134,7 +134,7 @@ Software Requirements</h1>
 <li>Silicon Labs Devices header files.</li>
 </ol>
 <p>Users can obtain dependency source files from the Simplicity SDK Suite. For the latest SDK releases, refer to Simplicity Studio 6 and the Simplicity SDK Suite documentation.</p>
-<dl class="section note"><dt>Note</dt><dd>The IEC60730 library is provided as an extension for Simplicity SDK Suite 2026.6.0 and is supported in Simplicity Studio 6.</dd></dl>
+<dl class="section note"><dt>Note</dt><dd>The IEC60730 library is provided as an extension for Simplicity SDK Suite 2026.6.2 and is supported in Simplicity Studio 6.</dd></dl>
 <p>Details on the validation test setup used internally by Silicon Labs can be found at <a class="el" href="group__IEC60730__VERIFICATION.html">IEC60730 Test Specification</a>. Test results can be found inside each module.</p>
 <p>Currently tested on Windows and Linux platforms.</p>
 <h2><a class="anchor" id="installation_steps"></a>
@@ -219,7 +219,7 @@ Run</h2>
 Compiler specifications</h1>
 <p>The C compilers:</p>
 <ul>
-<li>GNU GCC V12.2</li>
+<li>GNU GCC V14.2</li>
 <li>IAR EW for ARM V9.20</li>
 </ul>
 <p>Tools specification</p>
@@ -250,13 +250,13 @@ Compiler specifications</h1>
 </ul>
 </li>
 <li>SDK support:<ul>
-<li>Simplicity SDK Suite 2026.6.0</li>
+<li>Simplicity SDK Suite 2026.6.2</li>
 </ul>
 </li>
 </ul>
 <dl class="section note"><dt>Note</dt><dd>If you want this extension to match a different Simplicity SDK Suite version, update the sdk field in the <code>iec60730.slce</code> file. For example, you want to use simplicity sdk version: <div class="fragment"><div class="line">sdk:</div>
 <div class="line">id: simplicity_sdk</div>
-<div class="line">version: 2026.6.0</div>
+<div class="line">version: 2026.6.2</div>
 </div><!-- fragment --></dd></dl>
 <h1><a class="anchor" id="system_architecture_spec"></a>
 System Architecture</h1>

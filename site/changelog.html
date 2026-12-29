@@ -534,6 +534,15 @@
 
   <h1>Changelog</h1>
 
+<p>2.4.0 Release (SDK Extension)</p>
+<ul>
+<li>Package / SDK Extension version: <strong>2.4.0</strong> (<code>iec60730.slce</code>). Runtime library version remains <strong>2.0.1</strong> (<code>IE60730_LIBRARY_VERSION</code> in <code>lib/inc/sl_iec60730.h</code>).</li>
+<li>Align with Simplicity SDK <strong>2026.6.2</strong> (<code>recipe.toml</code>, <code>iec60730.slce</code>).</li>
+<li>Add support for <strong>Series 3 / SixG301 (SIMG301)</strong> on kit <strong>BRD4407A</strong> (<code>brd4407a</code>), including unit and integration test coverage.</li>
+<li>Document Non-Secure vs Secure flash address views on SixG301 (<code>0x01000000</code> NS / <code>0x11000000</code> S) and how to set <code>FLASH_REGIONS_TEST</code> / TrustZone test options accordingly.</li>
+<li>Dual SLC generate for Secure/NS VMC support on Series 3 integration tests.</li>
+<li>Supported compiler: GCC (toolchain pin <strong>14.2</strong> via <code>recipe.toml</code>).</li>
+</ul>
 <p>2.3.0 Release</p>
 <ul>
 <li>Add support for the EFR32MG26 family.</li>

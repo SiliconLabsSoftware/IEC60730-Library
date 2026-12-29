@@ -27,10 +27,10 @@ See [release_note.md](./release_note.md).
 
 | Artifact | Version | Where |
 | --- | --- | --- |
-| SDK Extension (package) | **2.3.0** | `iec60730.slce` |
+| SDK Extension (package) | **2.4.0** | `iec60730.slce` |
 | Runtime library | **2.0.1** | `IE60730_LIBRARY_VERSION` / `SL_IEC60730_LIBRARY_VERSION` in `lib/inc/sl_iec60730.h` |
 
-This release updates the **SDK Extension** to 2.3.0 (MG26, SimSDK2026.6.0, tests). The library API/runtime version at **2.0.1**.
+This release updates the **SDK Extension** to 2.4.0 (MG26, SixG301 / BRD4407A, SimSDK **2026.6.2**, tests). The library API/runtime version remains **2.0.1**.
 
 ## IEC60730 certificate
 
@@ -57,14 +57,25 @@ See [coding_convention_tool.md](./coding_convention_tool.md).
 
 ## SDK support
 
-The IEC60730 Library SDK Extension **v2.3.0** supports:
+The IEC60730 Library SDK Extension **v2.4.0** supports:
 
 | SDK | Version | How it is obtained |
 | --- | --- | --- |
-| Simplicity SDK (SSDK / SimSDK) | 2026.6.0 | Clone/setup through **SLT** via `recipe.toml` / `make bootstrap` |
+| Simplicity SDK (SSDK / SimSDK) | 2026.6.2 | Clone/setup through **SLT** via `recipe.toml` / `make bootstrap` |
 
 > [!NOTE]
-> **SLT supports Simplicity SDK (SimSDK) 2026.6.0** clone/setup.
+> **SLT supports Simplicity SDK (SimSDK) 2026.6.2** clone/setup.
+
+### SixG301 (SIMG301 / BRD4407A) flash views
+
+Series 3 SixG301 exposes the **same physical flash** through two address regions:
+
+| Security view | Flash start | Typical use |
+| --- | --- | --- |
+| Non-Secure (NS) | `0x01000000` | Default builds / `FLASH_REGIONS_TEST` for `brd4407a` |
+| Secure (S) | `0x11000000` | Builds with `-DTEST_SECURE_PERIPHERALS_ENABLE=ON` |
+
+When calculating IMC CRC or setting `FLASH_REGIONS_TEST`, use the start address that matches the **NS or S image** you flash and debug. Mismatching NS/S aliases causes CRC and breakpoint failures. See the [unit](./guideline_for_running_unit_test.md) and [integration](./guideline_for_running_integration_test.md) test guidelines.
 
 Recommended order: `bootstrap` / `source script/set_env.sh` → `build-*`.
 
